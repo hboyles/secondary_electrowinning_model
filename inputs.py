@@ -1,0 +1,148 @@
+"""
+inputs.py
+This module contains user-defined inputs and assumptions for the steel plant model.
+"""
+from constants import CEPCI
+import pandas as pd
+
+# -----------------------------
+# DCF
+# -----------------------------
+discount_rate = 0.0 # update to 7% discount rate
+operational_costs = {'Slag':0,'Salt':216,'Sodium Hydroxide':570,'Deionized water':1.44,'Electricity':60, 'Annual mean wage':61720}
+#Sources:
+#Salt: https://www.chemanalyst.com/Pricing-data/sodium-sulphate-1480
+#DI water: https://www.chemworld.com/55-Gallon-Drum-Deionized-Water-p/cw-dw-55g.htm
+#Electricity: https://www.eia.gov/electricity/annual/html/epa_02_04.html
+#NaOH: https://www.chemanalyst.com/Pricing-data/caustic-soda-3#:~:text=Caustic%20Soda%20Price%20in%20North,imports%20and%20restrained%20industrial%20restocking.
+#Annual mean wage (U.S. Bureau of Labor Statistics, 2023)
+
+material_prices = {'Nafion ($/m2)':763.3*CEPCI['2023']/CEPCI['2019'],'Platinum ($/g)':69,'Nickel ($/kg)':18.95, 'Carbon steel ($/kg)':1.18,
+                'Carbon paper ($/m2)':59.92*CEPCI['2023']/CEPCI['2016'],'PTFE ($/kg)':14.67*CEPCI['2023']/CEPCI['2021']}
+#All material prices are in 2023 USD
+#Sources: Nafion and PTFE (Krishnan et al., 2023), Platinum, Nickel (Business Insider, accesses May 12, 2026),
+#Carbon paper (Battelle, 2016), Carbon steel (MetalMiner, accesses May 12, 2026).
+
+# -----------------------------
+# Physical inputs
+# -----------------------------
+
+#Composition of slag
+SLAG_METAL_COMP = {
+    'Mg':0.0729,
+    'Al':0.0239,
+    'Si':0.0481,
+    'Ca':0.1974,
+    'Mn':0.0243,
+    'Fe':0.2998,
+    'Ti':0.0024,
+    'Cr':0.0054,
+    'P':0.0015
+}
+Fe2_Fe3_RATIO = 2.8
+
+#Acid/base inputs
+ACID_CONC = 1.8 #M
+ACID_BASICITY = 1 #mol/mol
+BASE_CONC = ACID_CONC #M
+BASE_ACIDITY = 2 #mol/mol
+ACID = 'NaHSO4'
+BASE = 'NaOH'
+salt = 'Na2SO4'
+EXCESS_ACID = 0.2
+PERCENT_LEACHING = 0.9
+
+#H2O reaction, Check with Valerie, but I expect these should be the same as the acid base inputs
+M_NaHSO4 = 1 #Concentration of NaHSO4, M.
+M_Na2SO4 = 1 #Concentration of Na2SO4, M.
+
+#CaSO4 and SiO2 separation and CaSO4 dissolution
+PERCENT_SEPARATION_CaSO4 = 0.95
+PERCENT_SiO2_IN_CaSO4 = 0.05
+EXCESS_BASE_CaSO4_DISSOLUTION = 0.1
+CaOH2_PRECENT_SEPARATION = 1
+
+#precipitation
+PERCENT_PRECIPITATION = 1
+PERCENT_CONVERSION = 1
+PRECIPITANT_MOISTURE = 0.5
+ELECTROPLATING_CONVERSION = 0.95
+
+#Ion exchange process
+PERCENT_ABG_LOSS = 0.01
+
+# -----------------------------
+# ABG cell inputs
+# -----------------------------
+abg_inputs = {"J (A/m^2)":1000,"ETA (%)":0.9,"electrode active area (m^2)": 0.133, "electrodes per stack":70,
+       "reference cathode nickel weight (kg/kg H2)":0.000333,"reference cathode carbon steel weight (kg/kg H2)":0.02,
+       "reference production rate (kg H2/stack)":43.59159,"reference active area (m^2/stack)":2.1,
+       "reference bipolar plate carbon steel weight (kg/kg H2)":0.04,
+       "reference bipolar plate nickel weight (kg/kg H2)":0.00146710364528749,
+       "reference frame carbon steel weight (kg/kg H2)":0.0000836895769999777,
+        "reference gasket PTFE weight (kg/kg H2)":0.0000836895769999777,
+       "reference end plate carbon steel weight (kg/kg H2)":0.00520661637146106,
+       'Anode catalyst loading (g/m2)':1, 'Labor costs (%)':6/393,'Manufacturing costs (%)':1/393,
+       'Overhead costs (%)':196/393, 'Material costs (%)':190/393, 'membrane thickness (m)':0.0001778,'GDL thickness (m)':0.0002}
+#Sources: cathode, bipolar plate, frame, gasket, and end plate parameters (Krishnan et al., 2024), anode parameters (Battelle, 2016)
+#labor, manufacturing, overhead, and materials cost shares (Krishnan et al., 2023).
+
+abg_cathode = 'Pt/C'
+T_operation_ABG = 333.15 #K, operation temperature
+P_ABG = 2 # bar, pressure in ABG cell
+Z_H_ION = 1 #electochemical equivalent
+
+#cathode chamber parameters
+W_C_ABG = 0.05  #Cathode width, m.
+M_NA2SO4_C = 1  # M
+
+#anode chamber parameters
+M_H_A= BASE_CONC  #M, Concentration of H+ in the anode chamber depends on base concentration
+P_A = 2  # atm, assumption
+S_ANODE = -130.7 #J/K/mol
+M_Na2SO4_A = 1  # M
+W_A_ABG = 0.05  # m
+Ea_A = 29600  # J/mol, activation energy for anode reaction
+
+# -----------------------------
+# EW cell inputs
+# -----------------------------
+ew_inputs = {"J (A/m^2)":1500,"electrode area (m^2)":1.25,"cathodes per cell":60,"anodes per cell":61, "eta":.85,
+            "x2":0.9,"z":2}
+#Source: electrowinning cell capex (Stinn & Allanore, 2020).
+ew_catalyst = 'PbAg'
+
+# -----------------------------
+# Plant operation
+# -----------------------------
+t_OPERATIONAL = 350*24*60*60  #s
+t_OPERATIONAL_DAYS = 350
+t_BATCH = 300*24*60*60 #batch production time, s.
+t_BATCH_DAYS = 300 #batch production time, days.
+plant_capacity = 100000 #t/year
+
+# -----------------------------
+# Labor inputs
+# -----------------------------
+
+labor_requirement = {'Ball mill':{'number of processes':1,'positions':4},
+                     'EW cell':{'number of processes':2,'positions':5},
+                     'ABG cell':{'number of processes':1,'positions':2},
+                     'Filters':{'number of processes':4,'positions':3},
+                     'Furnace':{'number of processes':2,'positions':3},
+                     'Leaching':{'number of processes':1,'positions':3},
+                     'CaSO4 dissolution':{'number of processes':1,'positions':3},
+                     'Precipitation':{'number of processes':4,'positions':3},
+                     'Thickening':{'number of processes':1,'positions':3},
+                     'Drying':{'number of processes':1,'positions':3},
+                     'Ion exchange':{'number of processes':1,'positions':3}}
+
+# -----------------------------
+# Electricity emissions
+# -----------------------------
+EF_GRID_ELECTRICITY = 0.35 #kgCO2e/kWh
+EF_GREEN_ELECTRICITY = 0 #kgCo2e/kWh
+
+# -----------------------------
+# EAF Mass and Energy Balance
+# -----------------------------
