@@ -26,6 +26,8 @@ Md Ala Uddin, Faysal Ahamed, Yoojung Yoon, and Hota GangaRao, CO2 Emissions in S
 
 Metal Miner. Carbon Steel Prices. 2026, May. https://agmetalminer.com/metal-prices/carbon-steel/.
 
+MIDREX. 2024. Effect of BF-grade Pellet on DR Plant Operations. https://www.midrex.com/wp-content/uploads/Midrex-DFM-2ndQtr2024.pdf.
+
 Mitja Mori, Diego Iribarren, Julie Cren, Emmanuelle Cor, Andrej Lotrič, Jure Gramc, Boštjan Drobnič, Laurent Rey, Felipe Campos-Carriedo, Gonzalo Puig-Samper, Eleonora Bargiacchi, Javier Dufour, Rok Stropnik, Life cycle sustainability assessment of a proton exchange membrane fuel cell technology for ecodesign purposes, International Journal of Hydrogen Energy, Volume 48, Issue 99, 2023, Pages 39673-39689, ISSN 0360-3199, https://doi.org/10.1016/j.ijhydene.2023.05.255.
 
 Philip Nuss and Matthew J. Eckelman. 2014, Life cycle assessment of metals: A scientific synthesis, Metals Environmental Impacts,
