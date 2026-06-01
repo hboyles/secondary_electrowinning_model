@@ -62,6 +62,7 @@ HP_KWH = 0.7457
 MW_KW = 1000
 M3_G = 264.172
 FT_M = 0.3048 #meters per foot
+MMbtu_MJ = 1055
 
 # -----------------------------
 # Physical constants
@@ -300,6 +301,7 @@ EMISSIONS_FACTORS = {'Nafion':138/0.144,'NaOH':1.12,'Glass': 0.402, 'Deionised w
 # Material properties
 # -----------------------------
 
+#densities
 STEEL_DENSITY = 7930 #kg/m^3
 GLASS_DENSITY = 2500 #kg/m^3
 FeOH3_DENSITY= 3400 #kg/m^3
@@ -314,6 +316,9 @@ NaOH_DENSITY = 1.25 #kg/m^3
 Na2SO4_DENSITY = 2.66 #g/cc
 FRP_DENSITY = 2630 #kg/m^3
 PP_DENSITY = 900 #kg/m^3
+
+#lower heating values (LHV)
+LHV_NG = 50 #MJ/kg
 
 # -----------------------------
 # EAF Mass and Energy Balance

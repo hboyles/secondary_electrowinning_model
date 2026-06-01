@@ -1,6 +1,6 @@
 """
 inputs.py
-This module contains user-defined inputs and assumptions for the steel plant model.
+This module contains default values for user-defined inputs and assumptions for the steel plant model.
 """
 from constants import CEPCI
 import pandas as pd
@@ -146,3 +146,24 @@ EF_GREEN_ELECTRICITY = 0 #kgCo2e/kWh
 # -----------------------------
 # EAF Mass and Energy Balance
 # -----------------------------
+
+#Mass basis of EAF mass balance is 1000 kg charge
+eaf_inputs = {'mass basis':1000,
+              'pig iron fraction': 0.2,
+              'Si fraction pig iron':0.004,
+              'C fraction pig iron':0.04,
+              'HBI fraction':0,
+              'Si02 fraction HBI':0.027,
+              'C fraction HBI':0.021,
+              'SCI fraction':0,
+              'Fe fraction SCI':1,
+              'SiO2 fraction scrap':0.01,
+              'Fe fraction scrap':0.94,
+              'slag B3':1.5,
+              'MgO fraction slag':.12,
+              'FeO fraction slag':.3,
+              'C fraction steel':0.001,
+              'natural gas input':0.44,
+              'fraction C input':.03}
+#Sources: scrap composition assumptions (Hoffman et al., 2024), HBI composition assumptions (MIDREX, 2024)
+#natural gas input in MMBtu per tonne liquid steel (DOE, 2015) pg. 68.

@@ -5,7 +5,7 @@ This module
 """
 import mass_balance
 from inputs import SLAG_METAL_COMP, ACID_CONC, EXCESS_ACID, PERCENT_LEACHING, BASE_CONC, ACID, salt, BASE, material_prices
-from inputs import abg_inputs, ew_inputs, labor_requirement, operational_costs
+from inputs import abg_inputs, ew_inputs, labor_requirement, operational_costs, eaf_inputs
 import energy_balance
 import inputs
 import plant_parameters
@@ -15,6 +15,7 @@ import LCA
 import DCF
 import pandas as pd
 from chemlib import Element, Reaction, Compound
+from EAF_mass_energy_balance import eaf_mass_balance
 import plotly.express as px
 
 def sci_model(slag_metal_comp, acid_concentration, base_concentration):
@@ -243,10 +244,14 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration):
 
 #EAF model
 def eaf_model():
-    #This function runs the TEA and DCF analysis for EAF steel production with
-    #Parameters:
-    #Return:
+    """
+    This function runs the TEA and DCF analysis for EAF steel production with
+    :return:
+    """
+
     return
 
-x=3+4
+r,r_1t_LS, slag_comp= eaf_mass_balance(eaf_inputs)
+
+print(slag_comp)
 
