@@ -4,11 +4,13 @@
 
 Battelle Memorial Institute. 2016, October. Manufacturing Cost Analysis of PEM Fuel Cell Systems for 5- and 10-kW Backup Power Applications. https://www.energy.gov/sites/prod/files/2016/12/f34/fcto_cost_analysis_pem_fc_5-10kw_backup_power_0.pdf. 
 
+Björkvall, J., Sichen, D., & Seetharaman, S. (2001). Thermodynamic model calculations in multicomponent liquid silicate systems. Ironmaking & Steelmaking, 28(3), 250-257. Retrieved from https://www.proquest.com/scholarly-journals/thermodynamic-model-calculations-multicomponent/docview/236389930/se-2
+
 CarbonCloud. Accessed May 2026. https://apps.carboncloud.com/climatehub/product-reports/id/183314951001.
 
 Caspar Stinn and Antoine Allanore 2020 Electrochem. Soc. Interface 29 44 DOI 10.1149/2.F06202IF.
 
-Elina Hoffmann, Katherine Jordan, P. Christiaan Pistorius, Valerie J. Karplus, Valerie J. 2024. decarbSTEEL (Decarbonizing Steelmaking TechnoEconomic EvaLuation) Tool Version 5. Carnegie Mellon University. Model. https://doi.org/10.1184/R1/27119169.v5
+Hoffmann, E., Jordan, K., Pistorius, P. C., Karplus, V. J. (2024). decarbSTEEL (Decarbonizing Steelmaking TechnoEconomic EvaLuation) Tool Version 5. Carnegie Mellon University. Model. https://doi.org/10.1184/R1/27119169.v5
 
 Gael D. Ulrich, A Guide To Chemical Engineering Process Design and Economics. 1984. John Wiley & Sons. 
 
