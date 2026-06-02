@@ -31,7 +31,7 @@ def SCI_share(EAF_capacity,SCI_rate,slag=None,pct_C_LS=None):
 
 def eaf_mass_balance(eaf_inputs):
     """
-    Runs the full EAF mass balance model and returns all intermediate and final values.
+    Calculates the full EAF mass balance model and returns all intermediate and final values.
     """
     r = eaf_inputs
 
@@ -181,3 +181,10 @@ def eaf_mass_balance(eaf_inputs):
                  'CaO':r_1t_LS['CaO mass input']/r_1t_LS['mass slag'],
                  'MgO':r_1t_LS['mass MgO slag']/r_1t_LS['mass slag']}
     return r,r_1t_LS, slag_comp
+
+def eaf_energy_balance(eaf_inputs):
+    """
+    Calculates the full EAF energy balance model and returns all intermediate and final values.
+    """
+    
+    return

@@ -169,15 +169,6 @@ v_OH_ion_ABG = 2 #Stoichiometric coefficient of OH- in the overall ABG cell reac
 v_H_ion_ABG = 2 #Stoichiometric coefficient of OH- in the overall ABG cell reaction
 ne_ABG = 1 #moles of electrons per mole of product, mole/mole.
 
-#Standard entropies for compounds
-S0_H2 = 69.9 #J/K/mol
-H2_entropy = 130.7 #J/K/mol
-O2_entropy = 205.1 #J/K/mol
-Ferrous_entropy = -137.7 #J/K/mol
-Fe_entropy = 27.3 #J/K/mol
-S0_OH_ion = -10.8 #J/K/mol
-S0_H_ion = 0 #J/K/mol
-
 #conductivity in Nafion
 K_Na_Nafion = 3.6  # S/m
 K_H_Nafion = 16  # S/m
@@ -225,10 +216,6 @@ Z_Na_ION = 1
 #Standard cell potential. Source: https://chem.libretexts.org/Bookshelves/Introductory_Chemistry/Introductory_Chemistry_(CK-12)/23%3A_Electrochemistry/23.06%3A_Calculating_Standard_Cell_Potentials
 E_0_Fe2_Fe = -0.44 #standard cell potential Fe2+ --> Fe, V.
 E_0_H2O = -1.23 #standard cell potential H2O --> 1/2O2 + 2H+ + 2e-, V.
-
-#Standard entropy
-S_Fe_EW = 165 #Entropy of iron half reaction in the EW cell, J/K/mol.
-S_H2O_EW = 32.65 #Entropy of water half reaction in the EW cell, J/K/mol.
 
 #Diffusion coefficient
 D_Fe2_ION = 3.28e-8
@@ -328,3 +315,21 @@ LHV_NG = 50 #MJ/kg
 #EAF mass balance baseline assumptions
 slag_default = 0.15 #Default assumption for mass of slag produced per metric ton crude steel.
 pct_C_LS_default = 0.001 # Default assumption for percent of carbon in liquid steel
+
+# -----------------------------
+# Thermodynamic properties
+# -----------------------------
+
+#Standard entropies for compounds
+S0_H2 = 69.9 #J/K/mol
+H2_entropy = 130.7 #J/K/mol
+O2_entropy = 205.1 #J/K/mol
+Ferrous_entropy = -137.7 #J/K/mol
+Fe_entropy = 27.3 #J/K/mol
+S0_OH_ion = -10.8 #J/K/mol
+S0_H_ion = 0 #J/K/mol
+
+#standard entropy of reactions
+S_Fe_EW = 165 #Entropy of iron half reaction in the EW cell, J/K/mol.
+S_H2O_EW = 32.65 #Entropy of water half reaction in the EW cell, J/K/mol.
+
