@@ -17,6 +17,7 @@ import pandas as pd
 from chemlib import Element, Reaction, Compound
 from EAF_mass_energy_balance import eaf_mass_balance
 import plotly.express as px
+from plant_data import df
 
 def sci_model(slag_metal_comp, acid_concentration, base_concentration):
     """
@@ -253,5 +254,30 @@ def eaf_model():
 
 r,r_1t_LS, slag_comp= eaf_mass_balance(eaf_inputs)
 
-print(slag_comp)
+
+#Intializing function to update inputs to EAF mass balance for each plant in EAF roundup dataset
+def run_row(row):
+    # Copy base inputs
+    updated_inputs = eaf_inputs.copy()
+
+    # --- Replace with row-specific values ---
+
+    # Natural gas
+    updated_inputs['natural gas input'] = row['NG']
+
+    #Alternative iron sources. Assuming for now that all Alt_iron is pig iron
+
+    updated_inputs['pig iron fraction'] = row['Alt_Iron']/100
+
+    # --- Run model ---
+    r,r_1t_LS, slag_comp = eaf_mass_balance(updated_inputs)
+
+    result = r_1t_LS['mass slag']
+
+    return result
+
+df["Slag"] = df.apply(run_row, axis=1)
+
+df.to_csv('roundup_results.csv', index=False)
+
 

@@ -316,6 +316,7 @@ NaOH_DENSITY = 1.25 #kg/m^3
 Na2SO4_DENSITY = 2.66 #g/cc
 FRP_DENSITY = 2630 #kg/m^3
 PP_DENSITY = 900 #kg/m^3
+NG_DENSITY = 1/1.394 #kg/Nm^3 Source:https://www.catf.us/wp-content/uploads/2021/03/CATF-Zero-Carbon-Fuels-Cheat-Sheet.pdf
 
 #lower heating values (LHV)
 LHV_NG = 50 #MJ/kg

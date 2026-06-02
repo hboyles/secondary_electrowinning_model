@@ -115,6 +115,8 @@ def eaf_mass_balance(eaf_inputs):
         r_1t_LS['moles O2 SiO2'] = r_1t_LS['moles Si pig']
         r_1t_LS['mass SiO2 pig'] = r_1t_LS['moles SiO2 pig'] * Compound('SiO2').molar_mass()
         r_1t_LS['mass SiO2 total'] += r_1t_LS['mass SiO2 pig']
+    else:
+        r_1t_LS['moles O2 SiO2']=0
 
     if r['mass HBI'] != 0:
         r_1t_LS['mass SiO2 HBI'] = r_1t_LS['mass SiO2 HBI']*(r_1t_LS['mass charge']/1000)
