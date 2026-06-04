@@ -6,6 +6,9 @@ This module
 import constants
 from constants import MMbtu_MJ, LHV_NG
 from chemlib import Element, Reaction, Compound
+import pandas as pd
+from enthalpy_calcs import calculate_enthalpy,slag_enthalpy
+from inputs import eaf_inputs
 
 def SCI_share(EAF_capacity,SCI_rate,slag=None,pct_C_LS=None):
     """
@@ -114,13 +117,16 @@ def eaf_mass_balance(eaf_inputs):
         r_1t_LS['moles SiO2 pig'] = r_1t_LS['moles Si pig']
         r_1t_LS['moles O2 SiO2'] = r_1t_LS['moles Si pig']
         r_1t_LS['mass SiO2 pig'] = r_1t_LS['moles SiO2 pig'] * Compound('SiO2').molar_mass()
-        r_1t_LS['mass SiO2 total'] += r_1t_LS['mass SiO2 pig']
     else:
         r_1t_LS['moles O2 SiO2']=0
+        r_1t_LS['mass SiO2 pig']=0
+    r_1t_LS['mass SiO2 total'] += r_1t_LS['mass SiO2 pig']
 
     if r['mass HBI'] != 0:
         r_1t_LS['mass SiO2 HBI'] = r_1t_LS['mass SiO2 HBI']*(r_1t_LS['mass charge']/1000)
-        r_1t_LS['mass SiO2 total'] += r_1t_LS['mass SiO2 HBI']
+    else:
+        r_1t_LS['mass SiO2 HBI']=0
+    r_1t_LS['mass SiO2 total'] += r_1t_LS['mass SiO2 HBI']
 
     #slag calculations
     r_1t_LS['CaO mass input'] = r['slag B3'] * r_1t_LS['mass SiO2 total']
@@ -130,6 +136,8 @@ def eaf_mass_balance(eaf_inputs):
     r_1t_LS['moles FeO slag'] = r_1t_LS['mass FeO slag']/Compound('FeO').molar_mass()
     r_1t_LS['mass Fe slag'] = r_1t_LS['moles FeO slag']*Compound('Fe').molar_mass()
     r_1t_LS['moles O2 FeO'] = r_1t_LS['moles FeO slag']*0.5
+    r_1t_LS['mass Al2O3 slag'] = 0
+    r_1t_LS['mass MnO slag'] = 0
 
     #Carbon inputs and outputs
     #Calculating mass of carbon output in liquid steel and mass of carbon input in natural gas (NG) and charge
@@ -142,11 +150,15 @@ def eaf_mass_balance(eaf_inputs):
 
     if r['mass pig iron'] != 0:
         r_1t_LS['mass C pig iron'] = r_1t_LS['mass pig iron']*r['C fraction pig iron']
-        r_1t_LS['mass C charge'] += r_1t_LS['mass C pig iron']
+    else:
+        r_1t_LS['mass C pig iron']=0
+    r_1t_LS['mass C charge'] += r_1t_LS['mass C pig iron']
 
     if r['mass HBI'] != 0:
         r_1t_LS['mass C HBI'] = r_1t_LS['mass HBI'] * r['C fraction HBI']
-        r_1t_LS['mass C charge'] += r_1t_LS['mass C HBI']
+    else:
+        r_1t_LS['mass C HBI'] = 0
+    r_1t_LS['mass C charge'] += r_1t_LS['mass C HBI']
 
     #Calculating the additional amount of injected carbon required in the EAF
     if r_1t_LS['mass C input']-r_1t_LS['mass C charge'] > 0:
@@ -179,12 +191,63 @@ def eaf_mass_balance(eaf_inputs):
     slag_comp = {'FeO':r_1t_LS['mass FeO slag']/r_1t_LS['mass slag'],
                  'SiO2':r_1t_LS['mass SiO2 total']/r_1t_LS['mass slag'],
                  'CaO':r_1t_LS['CaO mass input']/r_1t_LS['mass slag'],
-                 'MgO':r_1t_LS['mass MgO slag']/r_1t_LS['mass slag']}
+                 'MgO':r_1t_LS['mass MgO slag']/r_1t_LS['mass slag'],
+                 'Al2O3':r_1t_LS['mass Al2O3 slag'],
+                 'MnO':r_1t_LS['mass MnO slag']}
+
+    #flux addition
+    MgO_doloma=r_1t_LS['mass MgO slag']
+    CaO_doloma=Compound('CaO').molar_mass()/Compound('MgO').molar_mass()*MgO_doloma
+    r_1t_LS["Mass doloma"]=MgO_doloma+CaO_doloma
+    r_1t_LS["Mass lime"]=r_1t_LS['CaO mass input']-CaO_doloma
+
     return r,r_1t_LS, slag_comp
 
-def eaf_energy_balance(eaf_inputs):
+def eaf_energy_balance(r,r_1t_LS,slag_comp,Ti,Tf):
     """
     Calculates the full EAF energy balance model and returns all intermediate and final values.
     """
-    
-    return
+    #Calculating enthalpy of EAF inputs
+    inputs = [["Pig iron", "Fe", Ti,r_1t_LS['mass pig iron']*r['Fe fraction pig iron']],
+              ["Pig iron", "C", Ti,r_1t_LS['mass C pig iron']],
+              ["Pig iron", "Si", Ti,r_1t_LS['mass Si pig']],
+              ["Scrap", "Fe", Ti,r_1t_LS['mass scrap']*r['Fe fraction scrap']],
+              ["Scrap", "SiO2", Ti,r_1t_LS['mass SiO2 scrap']],
+              ["Flux", "CaO", Ti,r_1t_LS['CaO mass input']],
+              ["Flux", "MgO", Ti,r_1t_LS['mass MgO slag']],
+              ["Oxygen", "O2", Ti,r_1t_LS['total moles O2 input']*Compound('O2').molar_mass()],
+              ["Carbon", "C", Ti,r_1t_LS['mass C NG']+r_1t_LS['mass injected C']]]
+
+    inputs_df = pd.DataFrame(inputs, columns=["Stream", "Species", "T (K)","m (kg)"])
+    inputs_df["n (kmol)"] =inputs_df.apply(
+        lambda row: row["m (kg)"] / Compound(row["Species"]).molar_mass(),axis=1)
+    inputs_df["H (J/mol)"] = inputs_df.apply(
+        lambda row: calculate_enthalpy(row["Species"],row["T (K)"]), axis=1)
+    inputs_df["H (kJ)"] = inputs_df.apply(
+        lambda row: row["H (J/mol)"]*row["n (kmol)"], axis=1)
+    inputs_df.loc['Total'] = inputs_df.sum()
+
+    # Calculating enthalpy of EAF inputs
+    outputs = [["Steel", "Fe", Tf,r_1t_LS['mass basis']*(1-r['C fraction steel'])],
+              ["Steel", "C", Tf,r_1t_LS['mass basis']*r['C fraction steel']],
+              ["Slag", "FeO", Tf,r_1t_LS['mass FeO slag']],
+              ["Slag", "SiO2", Tf,r_1t_LS['mass SiO2 total']],
+              ["Slag", "CaO", Tf,r_1t_LS['CaO mass input']],
+              ["Slag", "MgO", Tf,r_1t_LS['mass MgO slag']],
+              ["Off-gas", "CO", Tf,r_1t_LS['total mass CO formed']],
+              ["Off-gas", "CO2", Tf,r_1t_LS['mass CO2 NG']]]
+
+    outputs_df = pd.DataFrame(outputs, columns=["Stream", "Species", "T (K)","m (kg)"])
+    outputs_df["n (kmol)"] = outputs_df.apply(
+        lambda row: row["m (kg)"] / Compound(row["Species"]).molar_mass(), axis=1)
+    outputs_df["H (J/mol)"] = outputs_df.apply(
+        lambda row: (slag_enthalpy(slag_comp,row["T (K)"]) if row["Stream"] == "Slag"
+        else calculate_enthalpy(row["Species"],row["T (K)"])),axis=1)
+    outputs_df["H (kJ)"] = outputs_df.apply(
+        lambda row: row["H (J/mol)"] * row["n (kmol)"], axis=1)
+    outputs_df.loc['Total'] = outputs_df.sum()
+
+    energy_consumption = outputs_df.at['Total', 'H (kJ)']-inputs_df.at['Total', 'H (kJ)'] #energy consumption (kJ/tHM)
+    heat_losses = (r['total energy consumption']-energy_consumption)/r['total energy consumption']
+
+    return energy_consumption, heat_losses

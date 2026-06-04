@@ -9,7 +9,7 @@ import pandas as pd
 # DCF
 # -----------------------------
 discount_rate = 0.0 # update to 7% discount rate
-operational_costs = {'Slag':0,'Salt':216,'Sodium Hydroxide':570,'Deionized water':1.44,'Electricity':60, 'Annual mean wage':61720}
+operational_costs = {'Slag':0,'Salt':216,'Sodium Hydroxide':570,'Deionized water':1.44,'Electricity':33, 'Annual mean wage':61720}
 #Sources:
 #Salt: https://www.chemanalyst.com/Pricing-data/sodium-sulphate-1480
 #DI water: https://www.chemworld.com/55-Gallon-Drum-Deionized-Water-p/cw-dw-55g.htm
@@ -164,6 +164,8 @@ eaf_inputs = {'mass basis':1000,
               'FeO fraction slag':.3,
               'C fraction steel':0.001,
               'natural gas input':0.44,
-              'fraction C input':.03}
+              'fraction C input':.03,
+              'total energy consumption':470}
 #Sources: scrap composition assumptions (Hoffman et al., 2024), HBI composition assumptions (MIDREX, 2024)
 #natural gas input in MMBtu per tonne liquid steel (DOE, 2015) pg. 68.
+#Default total energy consumption assumption from Hoffman et al. (2024)

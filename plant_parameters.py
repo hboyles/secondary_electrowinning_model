@@ -167,7 +167,7 @@ def ew_cell(parameters):
     Calculates the cost of the electrowinning cell based on the costs correlation equation proposed by Stinn & Allanore (2020).
     """
     # Determine number of rectifier lines required
-    parameters['N'] = 2
+    parameters['N'] = 1
     parameters["alpha2(T)"] = 5634000/(1+math.exp(-0.007813*((constants.T_R_Fe-273.15)-349)))
     parameters["p (kg/s)"] = inputs.plant_capacity*1000/(365*24*60*60)
     parameters["CAPEX ($)"] = parameters["alpha2(T)"]*((parameters["p (kg/s)"]*parameters["z"]*constants.F)/

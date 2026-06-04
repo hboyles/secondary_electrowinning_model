@@ -4,13 +4,19 @@ main.py
 This module
 """
 from main import sci_model,eaf_model
-from inputs import SLAG_METAL_COMP, ACID_CONC, BASE_CONC
+import inputs
+from inputs import SLAG_METAL_COMP, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,discount_rate
+import plotly.express as px
+import pandas as pd
+import constants
+from constants import EMISSIONS_FACTORS
 
 #running the model
-dcf_df, summary_df, capex, energy, scope_3_emissions, scope_2_emissions = sci_model(SLAG_METAL_COMP, ACID_CONC, BASE_CONC)
+dcf_df, summary_df, capex, energy, scope_3_emissions, scope_2_emissions = sci_model(SLAG_METAL_COMP, ACID_CONC, BASE_CONC,
+        EF_GRID_ELECTRICITY,operational_costs,discount_rate)
 
 #plotting results
-"""
+
 #writing results to csv
 dcf_df.to_csv('dcf_results.csv', index=False)
 summary_df.to_csv('results_summary.csv', index=False)
@@ -18,7 +24,8 @@ energy_df = pd.DataFrame({'Component': list(energy.keys()),'Energy Required (MWh
 energy_df.to_csv('energy use.csv', index=False)
 
 #plotting results
-#ABG stack costs
+
+"""#ABG stack costs
 materials_df = pd.DataFrame({'Material':list(ABG_material_costs.keys()),'Cost per Tonne Installed Capacity ($/tFe)':list(ABG_material_costs.values())})
 materials_df['Cost per Tonne Installed Capacity ($/tFe)'] = materials_df['Cost per Tonne Installed Capacity ($/tFe)']/inputs.plant_capacity
 
@@ -29,7 +36,7 @@ fig7 = px.bar(
     color="Material",
 )
 
-fig7.show()
+fig7.show()"""
 
 #Capital costs
 #Set up capital cost data
@@ -41,7 +48,7 @@ fig1.update_layout(font_size=16,legend_title=None,legend=dict(orientation="h",x=
 fig1.update_traces(marker_line_color='black', marker_line_width=1.5)
 fig1.update_layout(plot_bgcolor='white', paper_bgcolor='white')
 fig1.update_yaxes(showgrid=True, gridcolor='lightgrey')
-fig1.show()
+#fig1.show()
 
 #Remove capital costs from electrochemical cells and plot
 capex_df = capex_df.drop([9,10])
@@ -51,7 +58,7 @@ fig2.update_layout(font_size=16,legend_title=None,legend=dict(orientation="h",x=
 fig2.update_traces(marker_line_color='black', marker_line_width=1.5)
 fig2.update_layout(plot_bgcolor='white', paper_bgcolor='white')
 fig2.update_yaxes(showgrid=True, gridcolor='lightgrey')
-fig2.show()
+#fig2.show()
 
 #LCOI
 summary_df = summary_df.sort_values('Cost ($/tFe)', ascending=False)
@@ -87,7 +94,7 @@ fig3.update_traces(marker_line_color='black', marker_line_width=1.5)
 fig3.update_layout(plot_bgcolor='white', paper_bgcolor='white')
 fig3.update_yaxes(showgrid=True, gridcolor='lightgrey')
 
-fig3.show()
+#fig3.show()
 
 #Energy use
 energy_df = energy_df.sort_values('Energy Required (MWh/tFe)', ascending=True)
@@ -97,19 +104,59 @@ fig4.update_layout(font_size=16,legend_title=None,legend=dict(orientation="h",x=
 fig4.update_traces(marker_line_color='black', marker_line_width=1.5)
 fig4.update_layout(plot_bgcolor='white', paper_bgcolor='white')
 fig4.update_yaxes(showgrid=True, gridcolor='lightgrey')
-fig4.show()
+#fig4.show()
 
-#Emissions
-emissions_df = pd.DataFrame({'Component': list(scope_3_emissions.keys()),'CO2 Emissions (tCO2/tFe)': list(scope_3_emissions.values())})
-fig5 = px.bar(emissions_df, x='Component', y='CO2 Emissions (tCO2/tFe)', color='Component',color_discrete_sequence=px.colors.qualitative.Prism,title=' ')
-fig5.update_layout(font_size=16,legend_title=None, legend=dict(orientation="h",x=0.5,y=-0.1,xanchor="center",yanchor="bottom"))
+#Emissions sensitivity analysis
+electricity_ef = [0,0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7] #kgCO2e/kWh. range based on 100% renewable electricity vs most emissions intensive EPA region
+emissions = []
+for i in electricity_ef:
+    EF_GRID_ELECTRICITY=i
+    dcf_df, summary_df, capex, e, scope_3, scope_2 = sci_model(SLAG_METAL_COMP, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,discount_rate)
+    c = scope_2
+    emissions.append(c)
+
+emissions_line = pd.DataFrame({
+    'Electricity Emissions Intensity (kg CO2e/kWh)': electricity_ef,
+    'Scope 2 emissions (t CO2e/t Fe)': emissions})
+
+fig5 = px.line(
+    emissions_line,
+    x='Electricity Emissions Intensity (kg CO2e/kWh)',
+    y='Scope 2 emissions (t CO2e/t Fe)',
+    title='Impact of Electricity Emissions Intensity on Scope 2 Emissions',
+    markers=True,
+    color_discrete_sequence=px.colors.qualitative.Set2
+)
+
+fig5.update_traces(
+    marker=dict(size=8, line=dict(color='black', width=1.5)),
+    line=dict(width=2)
+)
+
+fig5.update_layout(font_size=18,
+    plot_bgcolor='white',
+    paper_bgcolor='white',
+    showlegend=False
+)
+
+fig5.update_yaxes(showgrid=True, gridcolor='lightgrey')
+fig5.update_xaxes(showgrid=True, gridcolor='lightgrey')
+
 fig5.show()
 
 #Electricity price sensitivity analysis
+electricity_price = [10, 20, 30, 40, 50, 60, 70, 80, 90]
+cost = []
+
+for i in electricity_price:
+    operational_costs['Electricity']=i
+    dcf_df, summary_df, capex, e, scope_3, scope_2 = sci_model(SLAG_METAL_COMP, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,discount_rate)
+    c = summary_df.iloc[5]['Cost ($/tFe)']*0.191
+    cost.append(c)
+
 electricity_line = pd.DataFrame({
-    'Electricity Price ($/MWh)': [10, 20, 30, 40, 50, 60, 70, 80, 90],
-    'Cost ($/t slag)': [201, 238, 276, 313, 351, 389, 426, 464, 502]
-})
+    'Electricity Price ($/MWh)': electricity_price,
+    'Cost ($/t slag)': cost})
 
 fig6 = px.line(
     electricity_line,
@@ -135,4 +182,3 @@ fig6.update_yaxes(showgrid=True, gridcolor='lightgrey')
 fig6.update_xaxes(showgrid=True, gridcolor='lightgrey')
 
 fig6.show()
-"""

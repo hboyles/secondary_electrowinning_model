@@ -8,16 +8,17 @@ from geopy.geocoders import Nominatim
 import time
 import plotly.express as px
 from constants import LHV_NG,NG_DENSITY,MMbtu_MJ
+import geopandas as gpd
+from shapely.geometry import Point
 
 #read Excel file containing EAF plant data
 df = pd.read_excel('2023 EAF data.xlsx', engine="openpyxl")
 
 #Keep only useful columns for mapping
-df = df[["Name", "City", "State", "Capacity","Oxygen","NG","Scrap","Alt_Iron"]]
+df = df[["Name", "City", "State", "Capacity","Oxygen","NG","Scrap","Alt_Iron","Power"]]
 df["NG"]=df["NG"]*NG_DENSITY*LHV_NG/MMbtu_MJ
 
-"""
-#Create location string
+"""#Create location string
 df["Location"] = df["City"] + ", " + df["State"]
 
 #Get lat and long data
@@ -61,7 +62,21 @@ fig = px.scatter_geo(
 
 fig.update_layout(title="EAF Facilities by Capacity")
 
-fig.show()
-"""
+#fig.show()
+
+#Assign facility locations to EPA subgrid regions
+
+gdf = gpd.GeoDataFrame(
+    df,
+    geometry=gpd.points_from_xy(df["Longitude"], df["Latitude"]),
+    crs="EPSG:4326")
+
+#Load eGRID region shape file
+egrid = gpd.read_file("egrid2023_subregions/eGRID2023_Subregions.shp")
+gdf = gdf.to_crs(egrid.crs)
+gdf_with_regions = gpd.sjoin(gdf, egrid, how="left", predicate="within")
+
+gdf_with_regions.to_csv('plant_results.csv', index=False)"""
+
 
 

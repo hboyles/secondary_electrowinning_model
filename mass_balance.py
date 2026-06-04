@@ -393,9 +393,9 @@ def salt_refill(total_acid_used,total_base_used,ABG_remaining, mass_fe):
     moles_base_per_mole_salt = 1
     salt_required = max(total_acid_used / moles_acid_per_mole_salt * Compound('Na2SO4').molar_mass(),
                         total_base_used / moles_base_per_mole_salt * Compound('Na2SO4').molar_mass())
-    refill = salt_required - ABG_remaining * Compound('Na2SO4').molar_mass()
-    NaOH_refill = (refill*Compound('NaOH').molar_mass()/Compound('Na2SO4').molar_mass()/
-                   mass_fe*(moles_acid_per_mole_salt+moles_base_per_mole_salt)) #tonne/tonne Fe
+    salt_refill = salt_required - ABG_remaining * Compound('Na2SO4').molar_mass() #g/g slag
+    NaOH_refill = (salt_refill*Compound('NaOH').molar_mass()/Compound('Na2SO4').molar_mass()/
+                   mass_fe*(moles_acid_per_mole_salt+moles_base_per_mole_salt)) #t/t Fe
     return NaOH_refill
 
 def deionised_water(mass_H2O_EW, H2O_ABG,mass_fe):

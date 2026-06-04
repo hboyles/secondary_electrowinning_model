@@ -28,7 +28,22 @@ def calculate_enthalpy (i,T):
         "C": [# graphite, T < 1100 K
             (298, 1100, 0.11, 38.94, -1.48, -17.38, 298, 0.0),
             # graphite, T > 1100 K
-            (1100, 1e6, 24.43, 0.44, -31.63, 0.0, 1100, 14000)]}
+            (1100, 1e6, 24.43, 0.44, -31.63, 0.0, 1100, 14000)],
+        "Si": [(298, 1685, 5.72, 0.59, -0.99, 0, 298, 0.0)],
+        "SiO2": [ # --- alpha-cristobalite (T < 540 K)
+        (298, 540, 46.9, 31.51, -10.08, 0.0, 298, -908300),
+        # --- beta-cristobalite (540 ≤ T < 2000 K)
+        (540, 2000, 71.63, 1.88, -39.06, 0.0, 540, -894000),
+        # --- liquid (T ≥ 2000 K)
+        (2000, 1e6, 86.19, 0.0, 0.0, 0.0, 2000, -781600),],
+        "CaO": [(298, 1685, 50.42, 4.18, -8.49, 0, 298, -634900)],
+        "MgO": [(298, 1685, 48.99, 3.43, -11.34, 0, 298, -601600)],
+        "O2": [# gas phase (single range)
+            (298, 1685, 29.96, 4.184, -1.67, 0, 298, 0)],
+        "CO": [# gas phase (single range)
+            (298, 1e6, 28.41, 4.1, -0.46, 0.0, 298, -110500)],
+        "CO2": [# gas phase (single range)
+            (298, 1e6, 44.14, 9.04, -8.54, 0.0, 298, -393500)]}
 
     segments = thermo_data[i]
 
@@ -44,9 +59,6 @@ def calculate_enthalpy (i,T):
             dH= integrate_cp(H0,A,B,C,D,T0,T)
 
     return dH
-
-test = calculate_enthalpy ("Fe",298)
-print(test)
 
 def slag_enthalpy (WT,T):
     #Calculating mole fraction
@@ -132,4 +144,4 @@ def slag_enthalpy (WT,T):
     # Calculate total change in enthalpy in MJ/kg
     dHT_MJ_kg = dHT/sum(M[k] * X[k] for k in M)/1000
 
-    return dHT_MJ_kg
+    return dHT

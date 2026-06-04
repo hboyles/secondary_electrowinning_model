@@ -4,22 +4,20 @@ main.py
 This module
 """
 import mass_balance
-from inputs import SLAG_METAL_COMP, ACID_CONC, EXCESS_ACID, PERCENT_LEACHING, BASE_CONC, ACID, salt, BASE, material_prices
-from inputs import abg_inputs, ew_inputs, labor_requirement, operational_costs, eaf_inputs
+from inputs import EXCESS_ACID, PERCENT_LEACHING, ACID, salt, BASE, material_prices
+from inputs import abg_inputs, ew_inputs, labor_requirement, eaf_inputs
 import energy_balance
 import inputs
 import plant_parameters
-import constants
-from constants import EMISSIONS_FACTORS
 import LCA
 import DCF
 import pandas as pd
 from chemlib import Element, Reaction, Compound
-from EAF_mass_energy_balance import eaf_mass_balance
-import plotly.express as px
+from EAF_mass_energy_balance import eaf_mass_balance, eaf_energy_balance
 from plant_data import df
 
-def sci_model(slag_metal_comp, acid_concentration, base_concentration):
+def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricity_ef,
+              operational_costs,r):
     """
     This function runs the DCF and LCA analysis for the SCI production process based on mass and energy balances.
     Parameters:
@@ -170,7 +168,7 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration):
     #Furnace energy balance
     E_CaO_furnace,E_MgO_furnace,total_E_furnace = energy_balance.furnace_energy(mass_CaO,mass_MgO,mass_fe)
 
-    #deionised water requirements for electrochemical cells
+    #Deionised water requirements for electrochemical cells
     DI_water = mass_balance.deionised_water(mass_H2O_EW, H2O_ABG, mass_fe)
 
     # -----------------------------
@@ -219,7 +217,6 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration):
                      'ABG cell':sum(ABG_stack_costs.values())/inputs.plant_capacity,
                      'EW cell':EW_parameters["CAPEX ($)"]/inputs.plant_capacity,
                      'Rectifier':rectifier_cost}
-
     #total energy requirements
     energy_required = {'ABG Cell':ABG_parameters["energy use (MWh/t Fe)"],
                        'EW Cell': EW_parameters["energy use (MWh/t Fe)"],
@@ -231,7 +228,7 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration):
 
     #Life cycle GHG emissions
     scope_1_emissions = LCA.scope_1_emissions()
-    scope_2_emissions = LCA.scope_2_emissions(energy_required,inputs.EF_GRID_ELECTRICITY)
+    scope_2_emissions = LCA.scope_2_emissions(energy_required,electricity_ef)
     scope_3_emissions = LCA.scope_3_emissions(inputs.plant_capacity, base_refill,DI_water,filter_parameters,
                                               CaSO4_dissolution_parameters,thickener_parameters,ball_mill_parameters,
                                               dryer_parameters, leaching_tank_parameters,precipitation_tank_parameters)
@@ -240,20 +237,24 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration):
     total_CO2 = total_scope_3_emissions+scope_2_emissions+scope_1_emissions
 
     #DCF
-    discounted_cash_flow, results_summary = DCF.dcf(capital_costs,energy_required,mass_fe,base_refill,DI_water,labor_cost)
+    discounted_cash_flow, results_summary = DCF.dcf(capital_costs,energy_required,mass_fe,base_refill,
+                                                    DI_water,labor_cost,operational_costs,r)
     return discounted_cash_flow, results_summary, capital_costs, energy_required, scope_3_emissions, scope_2_emissions
 
 #EAF model
-def eaf_model():
+def eaf_model(inputs):
     """
     This function runs the TEA and DCF analysis for EAF steel production with
     :return:
     """
+    #Computing mass balance
+    r, r_1t_LS, slag_comp = eaf_mass_balance(eaf_inputs)
 
+    #Computing energy balance
+    energy_consumption, heat_losses = eaf_energy_balance(r, r_1t_LS, slag_comp, 298, 1873)
     return
 
 r,r_1t_LS, slag_comp= eaf_mass_balance(eaf_inputs)
-
 
 #Intializing function to update inputs to EAF mass balance for each plant in EAF roundup dataset
 def run_row(row):
@@ -261,23 +262,19 @@ def run_row(row):
     updated_inputs = eaf_inputs.copy()
 
     # --- Replace with row-specific values ---
-
-    # Natural gas
     updated_inputs['natural gas input'] = row['NG']
-
     #Alternative iron sources. Assuming for now that all Alt_iron is pig iron
-
     updated_inputs['pig iron fraction'] = row['Alt_Iron']/100
+    updated_inputs['total energy consumption'] = row['Power']
 
     # --- Run model ---
-    r,r_1t_LS, slag_comp = eaf_mass_balance(updated_inputs)
+    results,results_1t_LS, slag = eaf_mass_balance(updated_inputs)
 
-    result = r_1t_LS['mass slag']
-
+    result = pd.Series({
+        "Slag": results_1t_LS['mass slag'],
+        "Energy consumption": results['total energy consumption']})
     return result
 
-df["Slag"] = df.apply(run_row, axis=1)
+df[["Slag", "Steel"]] = df.apply(run_row, axis=1)
 
 df.to_csv('roundup_results.csv', index=False)
-
-

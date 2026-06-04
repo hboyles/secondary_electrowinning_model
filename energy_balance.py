@@ -120,7 +120,7 @@ def ew_energy_balance(conc_Fe_dissolution,conc_SO4_dissolution,conc_Na_dissoluti
 
     # Energy requirements electrowinning
     #v_EW = half_cell_v_H2O - half_cell_v_fe  #V
-    cell_V = 3.37 #placeholder
+    cell_V = 3.12 #placeholder
     P_EW = cell_V*A*J/EW_efficiency/1000 #kW
     t_1g_Fe = 1 / Compound('Fe').molar_mass()*constants.Z_Fe2_ION*constants.F/(J*A)
     E_1g_Fe = P_EW * t_1g_Fe  #kJ/g Fe
