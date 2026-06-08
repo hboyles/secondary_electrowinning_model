@@ -9,13 +9,33 @@ import pandas as pd
 # DCF
 # -----------------------------
 discount_rate = 0.0 # update to 7% discount rate
-operational_costs = {'Slag':0,'Salt':216,'Sodium Hydroxide':570,'Deionized water':1.44,'Electricity':33, 'Annual mean wage':61720}
-#Sources:
-#Salt: https://www.chemanalyst.com/Pricing-data/sodium-sulphate-1480
-#DI water: https://www.chemworld.com/55-Gallon-Drum-Deionized-Water-p/cw-dw-55g.htm
-#Electricity: https://www.eia.gov/electricity/annual/html/epa_02_04.html
-#NaOH: https://www.chemanalyst.com/Pricing-data/caustic-soda-3#:~:text=Caustic%20Soda%20Price%20in%20North,imports%20and%20restrained%20industrial%20restocking.
-#Annual mean wage (U.S. Bureau of Labor Statistics, 2023)
+operational_costs = {'Slag':0,
+                     #(https://www.chemanalyst.com/Pricing-data/sodium-sulphate-1480)
+                     'Salt':216,
+                     #(https://www.chemanalyst.com/Pricing-data/caustic-soda-3#:~:text=Caustic%20Soda%20Price%20in%20North,imports%20and%20restrained%20industrial%20restocking.)
+                     'Sodium Hydroxide':570,
+                     #(https://www.chemworld.com/55-Gallon-Drum-Deionized-Water-p/cw-dw-55g.htm)
+                     'Deionized water':1.44,
+                     #$/MWh
+                     'Electricity':33,
+                     #(U.S. Bureau of Labor Statistics, 2023)
+                     'Annual mean wage':61720,
+                     #$/NM^3 (decarbSTEEL)
+                     'Oxygen':0.15,
+                     #$/MMBtu (https://www.eia.gov/dnav/ng/hist/rngwhhdA.htm)
+                     'Natural gas':3.52,
+                     #$/tonne (https://www.frcglobal.com/blog/the-costs-of-producing-steel-with-electric-arc-furnaces)
+                     'Electrodes':3.67*1000*CEPCI['2023']/CEPCI['2021'],
+                     #$/tonne (https://www.spglobal.com/energy/en/news-research/latest-news/metals/041625-us-pig-iron-imports-slip-to-multi-year-low-in-february-amid-price-rebound)
+                     'Pig iron':448,
+                     #$/tonne https://www.sciencedirect.com/science/article/pii/S0360319913015462
+                     'Scrap steel':258.4*CEPCI['2023']/CEPCI['2013'],
+                     #$/tonne https://www.sciencedirect.com/science/article/pii/S0360319913015462
+                     'Coal':105*CEPCI['2023']/CEPCI['2013'],
+                     #$/tonne
+                     'Burnt doloma':150,
+                     #$/tonne
+                     'Burnt lime':120}
 
 material_prices = {'Nafion ($/m2)':763.3*CEPCI['2023']/CEPCI['2019'],'Platinum ($/g)':69,'Nickel ($/kg)':18.95, 'Carbon steel ($/kg)':1.18,
                 'Carbon paper ($/m2)':59.92*CEPCI['2023']/CEPCI['2016'],'PTFE ($/kg)':14.67*CEPCI['2023']/CEPCI['2021']}
@@ -148,7 +168,8 @@ EF_GREEN_ELECTRICITY = 0 #kgCo2e/kWh
 # -----------------------------
 
 #Mass basis of EAF mass balance is 1000 kg charge
-eaf_inputs = {'mass basis':1000,
+eaf_inputs = {#mass basis in kg
+              'mass basis':1000,
               'pig iron fraction': 0.2,
               'Si fraction pig iron':0.004,
               'C fraction pig iron':0.04,
@@ -159,13 +180,19 @@ eaf_inputs = {'mass basis':1000,
               'Fe fraction SCI':1,
               'SiO2 fraction scrap':0.01,
               'Fe fraction scrap':0.94,
-              'slag B3':1.5,
+              'slag B3':1.58,
               'MgO fraction slag':.12,
               'FeO fraction slag':.3,
               'C fraction steel':0.001,
               'natural gas input':0.44,
               'fraction C input':.03,
-              'total energy consumption':470}
+              'total energy consumption':470,
+              #tonne
+              'electrode mass':2/1000,
+              'C fraction coal':0.806}
 #Sources: scrap composition assumptions (Hoffman et al., 2024), HBI composition assumptions (MIDREX, 2024)
 #natural gas input in MMBtu per tonne liquid steel (DOE, 2015) pg. 68.
 #Default total energy consumption assumption from Hoffman et al. (2024)
+
+slag_composition = {'MgO':11/100,'Al2O3':5/100,'SiO2':14/100,'P2O5':0.5/100,'S':0.4/100,'CaO':30/100,
+                    'TiO2':0.5/100,'Cr2O3':0.6/100,'MnO':4/100,'FeOx':34/100}

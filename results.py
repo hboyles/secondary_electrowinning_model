@@ -5,15 +5,20 @@ This module
 """
 from main import sci_model,eaf_model
 import inputs
-from inputs import SLAG_METAL_COMP, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,discount_rate
+from inputs import SLAG_METAL_COMP, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,discount_rate,eaf_inputs
+from inputs import slag_composition,Fe2_Fe3_RATIO
 import plotly.express as px
 import pandas as pd
 import constants
 from constants import EMISSIONS_FACTORS
 
-#running the model
+#running the SCI model
 dcf_df, summary_df, capex, energy, scope_3_emissions, scope_2_emissions = sci_model(SLAG_METAL_COMP, ACID_CONC, BASE_CONC,
         EF_GRID_ELECTRICITY,operational_costs,discount_rate)
+
+#running the eaf model
+scope_1,scope_2,scope_3,opex,r_1t_LS = eaf_model(eaf_inputs,EF_GRID_ELECTRICITY,operational_costs,slag_composition,Fe2_Fe3_RATIO)
+print(r_1t_LS)
 
 #plotting results
 
@@ -142,7 +147,7 @@ fig5.update_layout(font_size=18,
 fig5.update_yaxes(showgrid=True, gridcolor='lightgrey')
 fig5.update_xaxes(showgrid=True, gridcolor='lightgrey')
 
-fig5.show()
+#fig5.show()
 
 #Electricity price sensitivity analysis
 electricity_price = [10, 20, 30, 40, 50, 60, 70, 80, 90]
@@ -181,4 +186,4 @@ fig6.update_layout(font_size=18,
 fig6.update_yaxes(showgrid=True, gridcolor='lightgrey')
 fig6.update_xaxes(showgrid=True, gridcolor='lightgrey')
 
-fig6.show()
+#fig6.show()

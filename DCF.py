@@ -49,3 +49,17 @@ def dcf(equipment_costs,energy_required,mass_Fe,base_refill,DI_water,labor_cost,
     summary_df = pd.DataFrame({'Value':['Electricity Costs','Other Variable Costs','Maintenance Costs','Capital Costs','Labor Costs','Levelized Cost of Iron'],
                                'Cost ($/tFe)':[ECT,VCT,MCT,CPT,LCT,LCOI]})
     return df, summary_df
+
+def eaf_dcf(r,r_1tls,inputs):
+    #Calculate variable costs for EAf steel production
+    opex = {'oxygen':r_1tls['Nm3 O2']*inputs['Oxygen'],
+          'electricity':r['total energy consumption']/1000*inputs['Electricity'],
+          'natural gas':r['natural gas input']*inputs['Natural gas'],
+          'electrodes':r['electrode mass']*inputs['Electrodes'],
+          'pig iron':r_1tls['mass pig iron']*inputs['Pig iron']/1000,
+          'scrap steel':r_1tls['mass scrap']*inputs['Scrap steel']/1000,
+          'SCI':r_1tls['mass SCI'],
+          'coal':r_1tls['mass injected C']/r['C fraction coal']*inputs['Coal']/1000,
+          'burnt doloma':r_1tls["Mass doloma"]/1000*inputs['Burnt doloma'],
+          'burnt lime':r_1tls["Mass lime"]/1000*inputs['Burnt lime'],}
+    return opex

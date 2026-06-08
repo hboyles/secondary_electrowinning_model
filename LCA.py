@@ -54,3 +54,23 @@ def scope_3_emissions(plant_capacity,base_refill,DI_water,filter_parameters,CaSO
                  'PP':PP_emissions*constants.kg_T}
 
     return emissions
+
+def eaf_scope_1(r):
+    e = {'natural gas':r['mass CO2 NG']/1000,
+       #assuming CO fully oxidizes to CO2 in the atmosphere
+       'oxygen':r['mass CO charge']/Compound('CO').molar_mass()*Compound('CO2').molar_mass()/1000,
+       'coal':r['mass CO injected C']/Compound('CO').molar_mass()*Compound('CO2').molar_mass()/1000}
+    return e
+
+def eaf_scope_2(r,emissions_factor):
+    e = r['total energy consumption']*emissions_factor
+    return e
+
+def eaf_scope_3(r,r_1tls):
+    ef = EMISSIONS_FACTORS
+    e = {'oxygen':ef['oxygen']*r_1tls['Nm3 O2'],
+         'electrodes':ef['electrodes']*r['electrode mass'],
+         'pig iron':ef['pig iron']*r_1tls['mass pig iron']/1000,
+         'burnt doloma':ef['burnt doloma']*r_1tls["Mass doloma"]/1000,
+         'burnt lime':ef['burnt lime']*r_1tls["Mass lime"]/1000}
+    return e

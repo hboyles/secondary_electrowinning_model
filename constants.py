@@ -83,7 +83,7 @@ c_ref = 1 #M, reference concentration
 # Plant design and costs
 # -----------------------------
 
-CEPCI = {'2023':797.9,'2021':708.8,'2019':607.5,'2018':603.1,'2017':567.5,'2016':541.7,'2013':567, 'Jan 2007':509.7, '1995':381.1}
+CEPCI = {'Dec 2025':97, '2023':797.9,'2021':708.8,'2019':607.5,'2018':603.1,'2017':567.5,'2016':541.7,'2013':567, 'Jan 2007':509.7, '1995':381.1}
 
 LIFETIME = 60 #years
 ELECTRODE_REVAMP = 10 #years
@@ -276,9 +276,25 @@ T_EW = 333.15  # K
 # Material properties and emissions factors
 # -----------------------------
 
-EMISSIONS_FACTORS = {'Nafion':138/0.144,'NaOH':1.12,'Glass': 0.402, 'Deionised water':0.01,
-                     'stainless steel':3.7, 'FRP':3.09,'PP':2.124}
-#Unit: tonne CO2e/tonne
+EMISSIONS_FACTORS = {'Nafion':138/0.144,
+                     #tonne CO2/tonne (CarbonCloud, accessed May 2026)
+                     'NaOH':1.12,
+                     'Glass': 0.402,
+                     #tonne CO2/tonne (International Sustainability and Carbon Certification, 2023)
+                     'Deionised water':0.01,
+                     'stainless steel':3.7,
+                     'FRP':3.09,
+                     'PP':2.124,
+                     #tonne CO2/NM^3 (https://web.archive.org/web/20250409015810/https:/worldsteel.org/wp-content/uploads/CO2_User_Guide_V11.pdf)
+                     'oxygen':0.000355,
+                     #tonne CO2/tonne (https://web.archive.org/web/20250409015810/https:/worldsteel.org/wp-content/uploads/CO2_User_Guide_V11.pdf)
+                     'electrodes':0.65,
+                     #tonne CO2/tonne scope 1 + scope 3 emissions (https://web.archive.org/web/20250409015810/https:/worldsteel.org/wp-content/uploads/CO2_User_Guide_V11.pdf)
+                     'pig iron':1.85+0.172,
+                     #tonne CO2/tonne (https://web.archive.org/web/20250409015810/https:/worldsteel.org/wp-content/uploads/CO2_User_Guide_V11.pdf)
+                     'burnt doloma':1.1,
+                     #tonne CO2/tonne (https://web.archive.org/web/20250409015810/https:/worldsteel.org/wp-content/uploads/CO2_User_Guide_V11.pdf)
+                     'burnt lime':0.95}
 #Sources: Nafion (Nori et al., 2023), NaOH (CarbonCloud, accessed May 2026), Glass (U.S. EPA, 2019)
 #Deionised water (International Sustainability and Carbon Certification, 2023)
 #Stainless steel (Worldstainless, 2025)

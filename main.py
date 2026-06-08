@@ -5,7 +5,7 @@ This module
 """
 import mass_balance
 from inputs import EXCESS_ACID, PERCENT_LEACHING, ACID, salt, BASE, material_prices
-from inputs import abg_inputs, ew_inputs, labor_requirement, eaf_inputs
+from inputs import abg_inputs, ew_inputs, labor_requirement, eaf_inputs, Fe2_Fe3_RATIO,slag_composition
 import energy_balance
 import inputs
 import plant_parameters
@@ -242,24 +242,31 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
     return discounted_cash_flow, results_summary, capital_costs, energy_required, scope_3_emissions, scope_2_emissions
 
 #EAF model
-def eaf_model(inputs):
+def eaf_model(inputs,electricity_ef,input_costs,slag_composition,ratio_Fe2_Fe3):
     """
     This function runs the TEA and DCF analysis for EAF steel production with
     :return:
     """
     #Computing mass balance
-    r, r_1t_LS, slag_comp = eaf_mass_balance(eaf_inputs)
+    r, r_1t_LS,slag_comp = eaf_mass_balance(inputs,slag_composition,ratio_Fe2_Fe3)
 
     #Computing energy balance
     energy_consumption, heat_losses = eaf_energy_balance(r, r_1t_LS, slag_comp, 298, 1873)
-    return
 
-r,r_1t_LS, slag_comp= eaf_mass_balance(eaf_inputs)
+    #Computing CO2 emissions
+    scope_1 = LCA.eaf_scope_1(r_1t_LS)
+    scope_2 = LCA.eaf_scope_2(r,electricity_ef)
+    scope_3 = LCA.eaf_scope_3(r,r_1t_LS)
+
+    #Computing levelized cost of steel (LCOS)
+    opex = DCF.eaf_dcf(r,r_1t_LS,input_costs)
+    return scope_1,scope_2,scope_3, opex,r_1t_LS
 
 #Intializing function to update inputs to EAF mass balance for each plant in EAF roundup dataset
 def run_row(row):
     # Copy base inputs
     updated_inputs = eaf_inputs.copy()
+    ratio_Fe2_Fe3 = Fe2_Fe3_RATIO
 
     # --- Replace with row-specific values ---
     updated_inputs['natural gas input'] = row['NG']
@@ -268,7 +275,7 @@ def run_row(row):
     updated_inputs['total energy consumption'] = row['Power']
 
     # --- Run model ---
-    results,results_1t_LS, slag = eaf_mass_balance(updated_inputs)
+    results,results_1t_LS,slag_comp = eaf_mass_balance(updated_inputs,slag_composition,ratio_Fe2_Fe3)
 
     result = pd.Series({
         "Slag": results_1t_LS['mass slag'],

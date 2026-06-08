@@ -32,7 +32,7 @@ def SCI_share(EAF_capacity,SCI_rate,slag=None,pct_C_LS=None):
     pct_SCI_charge = annual_SCI_capacity/annual_Fe_input
     return pct_SCI_charge
 
-def eaf_mass_balance(eaf_inputs):
+def eaf_mass_balance(eaf_inputs,slag_composition,ratio_Fe2_Fe3):
     """
     Calculates the full EAF mass balance model and returns all intermediate and final values.
     """
@@ -63,10 +63,11 @@ def eaf_mass_balance(eaf_inputs):
         r['mass SiO2 total']+=r['mass SiO2 HBI']
 
     #slag calculations
-    r['CaO mass input'] = r['slag B3']*r['mass SiO2 total'] #kg/t charge
-    r['mass slag'] = (r['mass SiO2 total']+r['CaO mass input'])/(1-r['MgO fraction slag']-r['FeO fraction slag']) #kg/t charge
-    r['mass MgO slag'] = r['mass slag']*r['MgO fraction slag']
-    r['mass FeO slag'] = r['mass slag']*r['FeO fraction slag']
+    B3 = slag_composition['CaO']/(slag_composition['Al2O3']+slag_composition['SiO2'])
+    r['mass slag'] = r['mass SiO2 total']/slag_composition['SiO2']  #kg/t charge
+    r['CaO mass input'] = r['mass slag']*slag_composition['CaO'] #kg/t charge
+    r['mass MgO slag'] = r['mass slag']*slag_composition['MgO'] #kg/t charge
+    r['mass FeO slag'] = r['mass slag']*slag_composition['FeOx']/(1+ratio_Fe2_Fe3) #kg/t charge
     r['moles FeO slag'] = r['mass FeO slag']/Compound('FeO').molar_mass()
     r['mass Fe slag'] = r['moles FeO slag']*Compound('Fe').molar_mass()
     r['moles O2 to produce FeO'] = r['moles FeO slag']*0.5
@@ -129,15 +130,18 @@ def eaf_mass_balance(eaf_inputs):
     r_1t_LS['mass SiO2 total'] += r_1t_LS['mass SiO2 HBI']
 
     #slag calculations
-    r_1t_LS['CaO mass input'] = r['slag B3'] * r_1t_LS['mass SiO2 total']
-    r_1t_LS['mass slag'] = (r_1t_LS['mass SiO2 total']+r_1t_LS['CaO mass input'])/(1-r['MgO fraction slag']-r['FeO fraction slag'])
-    r_1t_LS['mass MgO slag'] = r_1t_LS['mass slag']*r['MgO fraction slag']
-    r_1t_LS['mass FeO slag'] = r_1t_LS['mass slag']*r['FeO fraction slag']
+    r_1t_LS['mass slag'] = r_1t_LS['mass SiO2 total']/slag_composition['SiO2'] #kg/tonne LS
+    r_1t_LS['CaO mass input'] = r_1t_LS['mass slag']*slag_composition['CaO'] #kg/tonne LS
+    r_1t_LS['mass MgO slag'] = r_1t_LS['mass slag']*slag_composition['MgO'] #kg/tonne LS
+    r_1t_LS['mass FeO slag'] = r_1t_LS['mass slag']*slag_composition['FeOx']/(1+ratio_Fe2_Fe3) #kg/tonne LS
+    r_1t_LS['mass Fe2O3 slag'] = r_1t_LS['mass FeO slag']/ratio_Fe2_Fe3
     r_1t_LS['moles FeO slag'] = r_1t_LS['mass FeO slag']/Compound('FeO').molar_mass()
-    r_1t_LS['mass Fe slag'] = r_1t_LS['moles FeO slag']*Compound('Fe').molar_mass()
+    r_1t_LS['moles Fe2O3 slag'] = r_1t_LS['mass Fe2O3 slag']/Compound('Fe2O3').molar_mass()
     r_1t_LS['moles O2 FeO'] = r_1t_LS['moles FeO slag']*0.5
-    r_1t_LS['mass Al2O3 slag'] = 0
-    r_1t_LS['mass MnO slag'] = 0
+    r_1t_LS['moles O2 Fe2O3'] = r_1t_LS['moles Fe2O3 slag']*2/3
+    r_1t_LS['mass Al2O3 slag'] = r_1t_LS['mass slag']*slag_composition['Al2O3'] #kg/tonne LS
+    r_1t_LS['mass MnO slag'] = r_1t_LS['mass slag']*slag_composition['MnO'] #kg/tonne LS
+    r_1t_LS['mass Fe slag'] = (r_1t_LS['moles FeO slag']+r_1t_LS['moles Fe2O3 slag'])*Compound('Fe').molar_mass()
 
     #Carbon inputs and outputs
     #Calculating mass of carbon output in liquid steel and mass of carbon input in natural gas (NG) and charge
@@ -187,19 +191,24 @@ def eaf_mass_balance(eaf_inputs):
     #volume of O2 required using ideal gas law
     r_1t_LS['Nm3 O2'] = r_1t_LS['total moles O2 input']*8.314*273.15/101325*1000
 
-    #slag composition
-    slag_comp = {'FeO':r_1t_LS['mass FeO slag']/r_1t_LS['mass slag'],
-                 'SiO2':r_1t_LS['mass SiO2 total']/r_1t_LS['mass slag'],
-                 'CaO':r_1t_LS['CaO mass input']/r_1t_LS['mass slag'],
-                 'MgO':r_1t_LS['mass MgO slag']/r_1t_LS['mass slag'],
-                 'Al2O3':r_1t_LS['mass Al2O3 slag'],
-                 'MnO':r_1t_LS['mass MnO slag']}
-
     #flux addition
     MgO_doloma=r_1t_LS['mass MgO slag']
     CaO_doloma=Compound('CaO').molar_mass()/Compound('MgO').molar_mass()*MgO_doloma
     r_1t_LS["Mass doloma"]=MgO_doloma+CaO_doloma
     r_1t_LS["Mass lime"]=r_1t_LS['CaO mass input']-CaO_doloma
+
+    #slag composition
+    slag_comp = {'FeO': r_1t_LS['mass FeO slag']/r_1t_LS['mass slag'],
+                 'Fe2O3':r_1t_LS['mass Fe2O3 slag']/r_1t_LS['mass slag'],
+                 'SiO2': slag_composition['SiO2'],
+                 'CaO': slag_composition['CaO'],
+                 'MgO': slag_composition['MgO'],
+                 'Al2O3': slag_composition['Al2O3'],
+                 'MnO': slag_composition['MnO'],
+                 'P2O5': slag_composition['P2O5'],
+                 'Cr2O3': slag_composition['Cr2O3'],
+                 'TiO2': slag_composition['TiO2'],
+                 'S':slag_composition['S']}
 
     return r,r_1t_LS, slag_comp
 
