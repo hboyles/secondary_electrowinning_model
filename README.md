@@ -10,6 +10,8 @@ CarbonCloud. Accessed May 2026. https://apps.carboncloud.com/climatehub/product-
 
 Caspar Stinn and Antoine Allanore 2020 Electrochem. Soc. Interface 29 44 DOI 10.1149/2.F06202IF.
 
+Cavaliere, P., Perrone, A., Silvello, A., Stagnoli, P., & Duarte, P. (2022). Integration of Open Slag Bath Furnace with Direct Reduction Reactors for New-Generation Steelmaking. Metals, 12(2), 203. https://doi.org/10.3390/met12020203
+
 Guiyan Zang, Pingping Sun, Amgad Elgowainy, Pallavi Bobba, Colin McMillan, Ookie Ma, Kara Podkaminer, Neha Rustagi, Marc Melaina, Mariya Koleva, Cost and life cycle analysis for deep CO2 emissions reduction of steelmaking: Blast furnace-basic oxygen furnace and electric arc furnace technologies, International Journal of Greenhouse Gas Control, Volume 128, 2023, 103958, ISSN 1750-5836, https://doi.org/10.1016/j.ijggc.2023.103958.
 
 Hoffmann, E., Jordan, K., Pistorius, P. C., Karplus, V. J. (2024). decarbSTEEL (Decarbonizing Steelmaking TechnoEconomic EvaLuation) Tool Version 5. Carnegie Mellon University. Model. https://doi.org/10.1184/R1/27119169.v5
