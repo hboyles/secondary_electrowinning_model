@@ -43,7 +43,8 @@ Subramani Krishnan, Blanca Corona, Gert Jan Kramer, Martin Junginger, Vinzenz Ko
 
 Subramani Krishnan, Vinzenz Koning, Matheus Theodorus de Groot, Arend de Groot, Paola Granados Mendoza, Martin Junginger, Gert Jan Kramer, Present and future cost of alkaline and PEM electrolyser stacks, International Journal of Hydrogen Energy, Volume 48, Issue 83, 2023, Pages 32313-32330, ISSN 0360-3199, https://doi.org/10.1016/j.ijhydene.2023.05.031.
 
-U.S. Bureau of Labor Statistics. Occupational Employment and Wage Statistics: 51-4051 Metal-Refining Furnace Operators and Tenders. May 2023. https://www.bls.gov/oes/2023/may/oes514051.htm.
+U.S. Bureau of Labor Statistics. May 2023 National Industry-Specific Occupational Employment and Wage Estimates
+NAICS 331100 - Iron and Steel Mills and Ferroalloy Manufacturing. May 2023. https://www.bls.gov/oes/2023/may/oes514051.htm.
 
 U.S. Department of Energy. June 2015. Bandwidth Study on Energy Use and Potential Energy Saving Opportunities in U.S. Iron and Steel Manufacturing. https://www.energy.gov/sites/prod/files/2015/08/f26/iron_and_steel_bandwidth_report_0.pdf.
 
