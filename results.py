@@ -3,28 +3,33 @@ main.py
 
 This module
 """
-from main import sci_model,eaf_model, run_row
+from main import sci_model,eaf_model, run_model
 from inputs import slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,discount_rate,eaf_inputs
 from inputs import Fe2_Fe3_RATIO
 from inputs import plant_capacity
 import plotly.express as px
 import pandas as pd
 
+'''
 #baseline EAF results
 total_emissions,LCOS,eaf_inputs,eaf_results = eaf_model(eaf_inputs, EF_GRID_ELECTRICITY, operational_costs, slag_composition, Fe2_Fe3_RATIO)
 
 #running the SCI model
 dcf_df, summary_df, capex, energy, scope_3_emissions, scope_2_emissions = sci_model(slag_composition, ACID_CONC, BASE_CONC,
         EF_GRID_ELECTRICITY,operational_costs,discount_rate,eaf_inputs,eaf_results)
+'''
 
+#Running overall model
+total_emissions_b, LCOS_b,total_emissions, LCOS=run_model(eaf_inputs, EF_GRID_ELECTRICITY, operational_costs, slag_composition, Fe2_Fe3_RATIO,ACID_CONC,BASE_CONC,discount_rate)
+
+print(total_emissions_b, LCOS_b,total_emissions, LCOS)
+'''
 #plotting results
 #writing results to csv
 dcf_df.to_csv('dcf_results.csv', index=False)
 summary_df.to_csv('results_summary.csv', index=False)
 energy_df = pd.DataFrame({'Component': list(energy.keys()),'Energy Required (MWh/tFe)': list(energy.values())})
 energy_df.to_csv('energy use.csv', index=False)
-
-#plotting results
 
 """#ABG stack costs
 materials_df = pd.DataFrame({'Material':list(ABG_material_costs.keys()),'Cost per Tonne Installed Capacity ($/tFe)':list(ABG_material_costs.values())})
@@ -183,3 +188,4 @@ fig6.update_yaxes(showgrid=True, gridcolor='lightgrey')
 fig6.update_xaxes(showgrid=True, gridcolor='lightgrey')
 
 #fig6.show()
+'''

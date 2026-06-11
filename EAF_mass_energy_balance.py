@@ -177,7 +177,7 @@ def SCI_plant_capacity(eaf_inputs,eaf_results,SCI_rate):
            sci_capacity (float): The annual capacity of a co-located SCI plant
            mass_sci (float): The amount of SCI produced per tonne of EAF charge
        """
-    annual_slag = eaf_results['mass slag']*eaf_inputs['capacity'] #tonnes slag/year
+    annual_slag = eaf_results['mass slag']*0.001*eaf_inputs['capacity'] #tonnes slag/year
     sci_capacity = annual_slag*SCI_rate #tonnes SCI/year
     mass_sci = eaf_inputs['mass slag']*SCI_rate #kg SCI/ tonne charge
 

@@ -16,6 +16,7 @@ from chemlib import Element, Reaction, Compound
 from EAF_mass_energy_balance import eaf_mass_balance, eaf_energy_balance, SCI_plant_capacity
 from constants import eGRID
 from plant_data import gdf_with_regions
+import plotly.express as px
 
 def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricity_ef,
               operational_costs,r,eaf_inputs,eaf_results):
@@ -159,7 +160,7 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
     # Plant Sizing
     # -----------------------------
 
-    capacity,mass_sci = SCI_plant_capacity(eaf_inputs,eaf_results,mass_fe)
+    capacity,mass_sci = SCI_plant_capacity(eaf_inputs,eaf_results,mass_fe) #mass_sci in kg SCI/ tonne EAF charge
 
     # -----------------------------
     # Energy Balance
@@ -212,7 +213,8 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
     #overall cost and material requirements
     labor_cost = plant_parameters.labor(labor_requirement,operational_costs)
 
-    capital_costs = {'Leaching':leaching_tank_cost,
+    capital_costs = {#$/tonne installed capacity
+                     'Leaching':leaching_tank_cost,
                      'Precipitation':precipitation_tank_cost,
                      'Filters':filter_cost,
                      'Dissolution':CaSO4_dissolution_cost,
@@ -224,6 +226,7 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
                      'ABG cell':sum(ABG_stack_costs.values())/capacity,
                      'EW cell':EW_parameters["CAPEX ($)"]/capacity,
                      'Rectifier':rectifier_cost}
+
     #total energy requirements
     energy_required = {'ABG Cell':ABG_parameters["energy use (MWh/t Fe)"],
                        'EW Cell': EW_parameters["energy use (MWh/t Fe)"],
@@ -246,10 +249,10 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
     #DCF
     discounted_cash_flow, results_summary = DCF.dcf(capital_costs,energy_required,mass_fe,base_refill,
                                                     DI_water,labor_cost,operational_costs,r,capacity)
-    return discounted_cash_flow, results_summary, capital_costs, energy_required, scope_3_emissions, scope_2_emissions
+    return discounted_cash_flow, results_summary, capital_costs, energy_required, scope_3_emissions, scope_2_emissions,mass_sci,capacity
 
 #EAF model
-def eaf_model(inputs,electricity_ef,input_costs,slag_composition,ratio_Fe2_Fe3,mass_sci):
+def eaf_model(inputs,electricity_ef,input_costs,slag_composition,ratio_Fe2_Fe3,mass_sci,sci_cost,sci_capacity):
     """
     This function runs the TEA and DCF analysis for EAF steel production with
     :return:
@@ -267,26 +270,29 @@ def eaf_model(inputs,electricity_ef,input_costs,slag_composition,ratio_Fe2_Fe3,m
     total_emissions = sum(scope_1.values())+scope_2+sum(scope_3.values())
 
     #Computing levelized cost of steel (LCOS)
-    capex,opex,LCOS = DCF.eaf_dcf(r,r_1t_LS,input_costs,inputs)
+    capex,opex,LCOS = DCF.eaf_dcf(r,r_1t_LS,input_costs,sci_cost,sci_capacity)
     return total_emissions, LCOS, r, r_1t_LS
 
 def run_model(eaf_inputs, electricity_ef, operational_costs, slag_comp, ratio_Fe2_Fe3,ACID_CONC,BASE_CONC,discount_rate):
     #Run baseline EAF model
-    mass_sci=0
+    mass_sci_b = 0
+    sci_costs = {'Electricity Costs':0,'Other Variable Costs':0,'Maintenance Costs':0,'Capital Costs':0,
+                  'Labor Costs':0,'Levelized Cost of Iron':0}
+    sci_capacity_b = 0
     total_emissions_b, LCOS_b, eaf_inputs_b, eaf_results_b = eaf_model(eaf_inputs, electricity_ef, operational_costs,
-                                                                       slag_comp, ratio_Fe2_Fe3,mass_sci)
+                                                                       slag_comp, ratio_Fe2_Fe3,mass_sci_b,sci_costs,sci_capacity_b)
 
     #Run SCI model
-    dcf_df, summary_df, capex, energy, scope_3_emissions, scope_2_emissions = sci_model(slag_comp, ACID_CONC, BASE_CONC,
+    dcf_df, summary_df, capex, energy, scope_3_emissions, scope_2_emissions,mass_sci,sci_capacity = sci_model(slag_comp, ACID_CONC, BASE_CONC,
                                                                                         electricity_ef,operational_costs,
                                                                                         discount_rate, eaf_inputs_b,
                                                                                         eaf_results_b)
 
     #Re-run EAF model with SCI as an input
     total_emissions, LCOS, eaf_inputs, eaf_results = eaf_model(eaf_inputs, electricity_ef, operational_costs,
-                                                                       slag_comp, ratio_Fe2_Fe3,mass_sci)
+                                                                       slag_comp, ratio_Fe2_Fe3,mass_sci,summary_df,sci_capacity)
+    return total_emissions_b, LCOS_b,total_emissions, LCOS
 
-    return
 #Intializing function to update inputs to EAF mass balance for each plant in EAF roundup dataset
 def run_row(row):
     # Copy base inputs
@@ -315,15 +321,29 @@ def run_row(row):
     #Electricity emissions factor
     updated_electricity_ef = eGRID[row['Subregion']]/2205 #converting from lb/MWh to #kgCO2e/kWh
 
-    # --- Run EAF model ---
-    total_emissions, LCOS,r, r_1t_LS = eaf_model(updated_inputs, updated_electricity_ef, operational_costs, updated_slag_comp, ratio_Fe2_Fe3)
+    # --- Run baseline EAF model ---
+    mass_sci = 0
+    sci_costs = {'Electricity Costs': 0, 'Other Variable Costs': 0, 'Maintenance Costs': 0, 'Capital Costs': 0,
+                 'Labor Costs': 0, 'Levelized Cost of Iron': 0}
+    sci_capacity_b = 0
+    total_emissions, LCOS,r, r_1t_LS = eaf_model(updated_inputs, updated_electricity_ef, operational_costs,
+                                                 updated_slag_comp, ratio_Fe2_Fe3,mass_sci,sci_costs,sci_capacity_b)
 
     result = pd.Series({
         "Emissions": total_emissions*1000,
-        "LCOS": LCOS})
+        "LCOS": LCOS,
+        "Slag":r_1t_LS['mass slag']})
     return result
 
-#running model for Nucor plants
-gdf_with_regions[["Emissions", "LCOS"]] = gdf_with_regions.apply(run_row, axis=1)
+'''#running model for Nucor plants
+gdf_with_regions[["Emissions (kg CO2e/t LS)", "LCOS ($/t LS)","Mass slag"]] = gdf_with_regions.apply(run_row, axis=1)
 
 gdf_with_regions.to_csv('roundup_results.csv', index=False)
+
+fig1 = px.bar(
+    gdf_with_regions,
+    x="Name",
+    y="LCOS ($/t LS)",)
+
+fig1.show()
+'''
