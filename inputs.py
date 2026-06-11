@@ -18,8 +18,9 @@ operational_costs = {'Slag':0,
                      'Deionized water':1.44,
                      #$/MWh
                      'Electricity':33,
-                     #(U.S. Bureau of Labor Statistics, 2023)
-                     'Annual mean wage':61720,
+                     #Mean steel worker salary in the U.S. (U.S. Bureau of Labor Statistics, 2023)
+                     'Annual mean wage':64800,
+                     'Hourly mean wage':31.15,
                      #$/NM^3 (decarbSTEEL)
                      'Oxygen':0.15,
                      #$/MMBtu (https://www.eia.gov/dnav/ng/hist/rngwhhdA.htm)
@@ -47,18 +48,6 @@ material_prices = {'Nafion ($/m2)':763.3*CEPCI['2023']/CEPCI['2019'],'Platinum (
 # Physical inputs
 # -----------------------------
 
-#Composition of slag
-SLAG_METAL_COMP = {
-    'Mg':0.0729,
-    'Al':0.0239,
-    'Si':0.0481,
-    'Ca':0.1974,
-    'Mn':0.0243,
-    'Fe':0.2998,
-    'Ti':0.0024,
-    'Cr':0.0054,
-    'P':0.0015
-}
 Fe2_Fe3_RATIO = 2.8
 
 #Acid/base inputs
@@ -170,7 +159,7 @@ EF_GREEN_ELECTRICITY = 0 #kgCo2e/kWh
 #Mass basis of EAF mass balance is 1000 kg charge
 eaf_inputs = {#mass basis in kg
               'mass basis':1000,
-              'pig iron fraction': 0.2,
+              'alt iron fraction': 0.2,
               'Si fraction pig iron':0.004,
               'C fraction pig iron':0.04,
               'HBI fraction':0,
@@ -189,10 +178,24 @@ eaf_inputs = {#mass basis in kg
               'total energy consumption':470,
               #tonne
               'electrode mass':2/1000,
-              'C fraction coal':0.806}
+              'C fraction coal':0.806,
+              #metric tonnes per year
+              'capacity':3000000,
+              'lifetime':60,
+              #man-hours/tLS (Cavaliere et al. 2022)
+              'labor requirement':0.2}
 #Sources: scrap composition assumptions (Hoffman et al., 2024), HBI composition assumptions (MIDREX, 2024)
 #natural gas input in MMBtu per tonne liquid steel (DOE, 2015) pg. 68.
 #Default total energy consumption assumption from Hoffman et al. (2024)
 
-slag_composition = {'MgO':11/100,'Al2O3':5/100,'SiO2':14/100,'P2O5':0.5/100,'S':0.4/100,'CaO':30/100,
-                    'TiO2':0.5/100,'Cr2O3':0.6/100,'MnO':4/100,'FeOx':34/100}
+slag_composition = {
+    'MgO':11/100,
+    'Al2O3':5/100,
+    'SiO2':14/100,
+    'P2O5':0.5/100,
+    'S':0.4/100,
+    'CaO':30/100,
+    'TiO2':0.5/100,
+    'Cr2O3':0.6/100,
+    'MnO':4/100,
+    'FeOx':34/100}

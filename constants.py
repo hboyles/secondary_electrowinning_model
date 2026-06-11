@@ -65,6 +65,12 @@ FT_M = 0.3048 #meters per foot
 MMbtu_MJ = 1055
 
 # -----------------------------
+# Currency conversion factors
+# -----------------------------
+
+eu_usd_2018 = 1.180185
+
+# -----------------------------
 # Physical constants
 # -----------------------------
 
@@ -158,6 +164,11 @@ ION_EXCHANGE_PLANT={'volume per plant':50,'A': 12000, 'B': 5400, 'n': 0.75}
 
 RECTIFIER = {'alpha3':750000,'x3':0.15,'x4':0.5}
 #Source: Stinn & Allannore (2020)
+
+EAF = {#$/tonne capacity (Vogtl et al. 2018)
+       'capex':184*CEPCI['2023']/CEPCI['2018']*eu_usd_2018,
+       #(Zang et al. 2023)
+       'maintenance rate':0.045}
 
 # -----------------------------
 # ABG Energy Balance Constants
@@ -299,6 +310,9 @@ EMISSIONS_FACTORS = {'Nafion':138/0.144,
 #Deionised water (International Sustainability and Carbon Certification, 2023)
 #Stainless steel (Worldstainless, 2025)
 #FRP (Uddin et al., 2026), PP(An et al., 2022).
+
+#EPA eGRID Subregion Total Output Emission Rates (lb CO2e/MWh) https://www.epa.gov/egrid/summary-data
+eGRID = {'SRTV':903.306,'SRVC':596.326,'SRMV':741.741,'SRSO':846.007}
 
 # -----------------------------
 # Material properties

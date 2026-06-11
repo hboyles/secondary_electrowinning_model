@@ -12,13 +12,14 @@ import geopandas as gpd
 from shapely.geometry import Point
 
 #read Excel file containing EAF plant data
-df = pd.read_excel('2023 EAF data.xlsx', engine="openpyxl")
+df = pd.read_excel('nucor data.xlsx', engine="openpyxl")
 
 #Keep only useful columns for mapping
-df = df[["Name", "City", "State", "Capacity","Oxygen","NG","Scrap","Alt_Iron","Power"]]
+df = df[["Name", "City", "State", "Capacity","Oxygen","NG","Scrap","Alt_Iron","Power",
+         "% MgO","% Al2O3","% SiO2","% P2O5","% S","% CaO","% TiO2","% Cr2O3","% MnO","% FeOx"]]
 df["NG"]=df["NG"]*NG_DENSITY*LHV_NG/MMbtu_MJ
 
-"""#Create location string
+#Create location string
 df["Location"] = df["City"] + ", " + df["State"]
 
 #Get lat and long data
@@ -76,7 +77,7 @@ egrid = gpd.read_file("egrid2023_subregions/eGRID2023_Subregions.shp")
 gdf = gdf.to_crs(egrid.crs)
 gdf_with_regions = gpd.sjoin(gdf, egrid, how="left", predicate="within")
 
-gdf_with_regions.to_csv('plant_results.csv', index=False)"""
+gdf_with_regions.to_csv('plant_results.csv', index=False)
 
 
 

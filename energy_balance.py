@@ -7,7 +7,7 @@ import constants
 import inputs
 from chemlib import Compound
 
-def abg_energy_balance(target_concentration,acid_required,base_required,mass_fe_electroplating,ABG_parameters):
+def abg_energy_balance(target_concentration,acid_required,base_required,mass_fe_electroplating,ABG_parameters,capacity):
     """
     ABG energy balance.
     """
@@ -58,7 +58,7 @@ def abg_energy_balance(target_concentration,acid_required,base_required,mass_fe_
     production_rate = max(acid_per_t_Fe,base_per_t_Fe)
     H2O_cathode = base_per_t_Fe  # kmol/t Fe
     H20_middle_chamber = mass_fe_electroplating * 1000 * 2 / Compound('Na2SO4').molar_mass()  # kg/t slag, dissolving the excess salt to form 2M solution
-    electrodes = math.ceil(production_rate*inputs.plant_capacity/acid_production_rate)
+    electrodes = math.ceil(production_rate*capacity/acid_production_rate)
     energy_required = E_1t_NaOH*acid_per_t_Fe*Compound('NaOH').molar_mass()/1000  # MWh/t Fe
 
     # heat recovery from ABG cells
@@ -81,7 +81,7 @@ def abg_energy_balance(target_concentration,acid_required,base_required,mass_fe_
 
     return E_heating_ABG, H2O_cathode, acid_per_t_Fe, ABG_parameters
 
-def ew_energy_balance(conc_Fe_dissolution,conc_SO4_dissolution,conc_Na_dissolution, EW_parameters):
+def ew_energy_balance(conc_Fe_dissolution,conc_SO4_dissolution,conc_Na_dissolution, EW_parameters,capacity):
     """
     Electrowinning cell energy balance.
     """
@@ -126,7 +126,7 @@ def ew_energy_balance(conc_Fe_dissolution,conc_SO4_dissolution,conc_Na_dissoluti
     E_1g_Fe = P_EW * t_1g_Fe  #kJ/g Fe
     E_1t_Fe = E_1g_Fe*constants.KJ_MWH*constants.T_G  #MWh/t Fe
     annual_Fe_production = J/1000*A*inputs.t_OPERATIONAL/constants.F/constants.Z_Fe2_ION  #kmol/year
-    annual_Fe_requirement = inputs.plant_capacity*1000/Compound('Fe').molar_mass()  #kmol/year
+    annual_Fe_requirement = capacity*1000/Compound('Fe').molar_mass()  #kmol/year
     cathodes = annual_Fe_requirement/annual_Fe_production
 
     # Heat recovery from electrowinning cells
@@ -151,12 +151,12 @@ def grinding_energy(mass_fe_electroplating):
     E_grinding = constants.W_i_GRINDING*10*(1/constants.D_f_SLAG**0.5-1/constants.D_i_SLAG**0.5)/mass_fe_electroplating #kWh/t Fe
     return E_grinding/1000
 
-def filter_energy(parameters):
+def filter_energy(parameters,capacity):
     """
     Calculates energy required for filter.
     """
     P_filter = parameters['HP/ft^2']*parameters['area']*constants.HP_KWH  # kW
-    E_filter = P_filter*inputs.t_BATCH*parameters['number of drums']/inputs.plant_capacity/3600
+    E_filter = P_filter*inputs.t_BATCH*parameters['number of drums']/capacity/3600
     return E_filter/1000
 
 def furnace_energy(mass_CaO,mass_MgO,mass_fe_electroplating):
@@ -169,11 +169,11 @@ def furnace_energy(mass_CaO,mass_MgO,mass_fe_electroplating):
     E_MgO_furnace = constants.dH_MgO*moles_MgO*1000/3.6  # kWh/t Fe
     return E_CaO_furnace,E_MgO_furnace,(E_CaO_furnace+E_MgO_furnace)/1000
 
-def dryer_energy():
+def dryer_energy(capacity):
     """
     Calculates energy required for dryer.
     """
-    E_dryer = constants.P_DRYER*inputs.t_BATCH/3600/inputs.plant_capacity  # kWh/t Fe
+    E_dryer = constants.P_DRYER*inputs.t_BATCH/3600/capacity  # kWh/t Fe
     return E_dryer/1000
 
 def heating_energy(mass_added_water,mass_fe_electroplating,vol_water_dissolution,E_heating_ABG,E_heating_EW):

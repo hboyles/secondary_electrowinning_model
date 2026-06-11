@@ -63,7 +63,7 @@ def eaf_scope_1(r):
     return e
 
 def eaf_scope_2(r,emissions_factor):
-    e = r['total energy consumption']*emissions_factor
+    e = r['total energy consumption']*emissions_factor/1000 #tonne CO2e/tonne LS
     return e
 
 def eaf_scope_3(r,r_1tls):

@@ -3,25 +3,21 @@ main.py
 
 This module
 """
-from main import sci_model,eaf_model
-import inputs
-from inputs import SLAG_METAL_COMP, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,discount_rate,eaf_inputs
-from inputs import slag_composition,Fe2_Fe3_RATIO
+from main import sci_model,eaf_model, run_row
+from inputs import slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,discount_rate,eaf_inputs
+from inputs import Fe2_Fe3_RATIO
+from inputs import plant_capacity
 import plotly.express as px
 import pandas as pd
-import constants
-from constants import EMISSIONS_FACTORS
+
+#baseline EAF results
+total_emissions,LCOS,eaf_inputs,eaf_results = eaf_model(eaf_inputs, EF_GRID_ELECTRICITY, operational_costs, slag_composition, Fe2_Fe3_RATIO)
 
 #running the SCI model
-dcf_df, summary_df, capex, energy, scope_3_emissions, scope_2_emissions = sci_model(SLAG_METAL_COMP, ACID_CONC, BASE_CONC,
-        EF_GRID_ELECTRICITY,operational_costs,discount_rate)
-
-#running the eaf model
-scope_1,scope_2,scope_3,opex,r_1t_LS = eaf_model(eaf_inputs,EF_GRID_ELECTRICITY,operational_costs,slag_composition,Fe2_Fe3_RATIO)
-print(r_1t_LS)
+dcf_df, summary_df, capex, energy, scope_3_emissions, scope_2_emissions = sci_model(slag_composition, ACID_CONC, BASE_CONC,
+        EF_GRID_ELECTRICITY,operational_costs,discount_rate,eaf_inputs,eaf_results)
 
 #plotting results
-
 #writing results to csv
 dcf_df.to_csv('dcf_results.csv', index=False)
 summary_df.to_csv('results_summary.csv', index=False)
@@ -116,7 +112,7 @@ electricity_ef = [0,0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0
 emissions = []
 for i in electricity_ef:
     EF_GRID_ELECTRICITY=i
-    dcf_df, summary_df, capex, e, scope_3, scope_2 = sci_model(SLAG_METAL_COMP, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,discount_rate)
+    dcf_df, summary_df, capex, e, scope_3, scope_2 = sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,discount_rate,plant_capacity)
     c = scope_2
     emissions.append(c)
 
@@ -155,7 +151,7 @@ cost = []
 
 for i in electricity_price:
     operational_costs['Electricity']=i
-    dcf_df, summary_df, capex, e, scope_3, scope_2 = sci_model(SLAG_METAL_COMP, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,discount_rate)
+    dcf_df, summary_df, capex, e, scope_3, scope_2 = sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,discount_rate,plant_capacity)
     c = summary_df.iloc[5]['Cost ($/tFe)']*0.191
     cost.append(c)
 

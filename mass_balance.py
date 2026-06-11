@@ -7,7 +7,7 @@ from chempy import Equilibrium
 import math
 from inputs import Fe2_Fe3_RATIO, ACID, BASE, ACID_BASICITY,BASE_ACIDITY, EXCESS_ACID, PERCENT_SEPARATION_CaSO4
 from inputs import PERCENT_SiO2_IN_CaSO4, EXCESS_BASE_CaSO4_DISSOLUTION, CaOH2_PRECENT_SEPARATION, PERCENT_PRECIPITATION, PERCENT_CONVERSION
-from inputs import PRECIPITANT_MOISTURE, ELECTROPLATING_CONVERSION,PERCENT_ABG_LOSS, PERCENT_LEACHING, plant_capacity
+from inputs import PRECIPITANT_MOISTURE, ELECTROPLATING_CONVERSION,PERCENT_ABG_LOSS, PERCENT_LEACHING
 from constants import NEUTRALIZATION_PRODUCTS,METAL_OXIDE, NaHSO4_DENSITY, H2O_DENSITY, FIRST_LEACHATE_SALTS, NaOH_DENSITY
 from constants import PRECIPITANTS
 import constants
@@ -15,27 +15,18 @@ import constants
 
 def normalize_slag_composition(composition):
     """
-    Convert metal composition to oxide composition.
     Returns a dictionary with normalized oxide weight fractions.
     """
-    slag_comp = {}
-    for item in METAL_OXIDE.keys():
-        FeO_Fe2O3_ratio = Fe2_Fe3_RATIO * 2
-        wt_percent = 0
-        oxide = Compound(item)
-        metal = Element(METAL_OXIDE[item])
-        metal_molar_mass = metal.AtomicMass
-        oxide_molar_mass = oxide.molar_mass()
-        if item == 'FeO':
-            wt_percent = composition[str(metal)] * oxide_molar_mass / metal_molar_mass / (1 + 2 / FeO_Fe2O3_ratio)
-        elif item == 'Fe2O3':
-            wt_percent = composition[str(metal)] * oxide_molar_mass / (FeO_Fe2O3_ratio + 2) / metal_molar_mass
-        elif item != 'Fe2O3' and item != 'FeO':
-            wt_percent = composition[str(metal)] * oxide_molar_mass / oxide.occurences[str(metal)] / metal_molar_mass
-        slag_comp[item] = wt_percent
+    #converting mass ratio fo Fe(II)/Fe(III) to mass ratio FeO/Fe2O3
+    FeO_Fe2O3_ratio = Fe2_Fe3_RATIO*2*Compound('FeO').molar_mass()/Compound('Fe2O3').molar_mass()
+    slag_comp = composition.copy()
+    slag_comp['Fe2O3'] = slag_comp['FeOx']/(1+FeO_Fe2O3_ratio)
+    slag_comp['FeO'] = slag_comp['FeOx']-slag_comp['Fe2O3']
+    del slag_comp['FeOx']
+
     #normalize
     total = sum(slag_comp.values())
-    slag_comp_normalized = {item: (slag_comp[item] / total) for item in slag_comp}
+    slag_comp_normalized = {item: (slag_comp[item]/total) for item in slag_comp}
 
     return slag_comp_normalized
 
