@@ -10,6 +10,10 @@ CarbonCloud. Accessed May 2026. https://apps.carboncloud.com/climatehub/product-
 
 Caspar Stinn and Antoine Allanore 2020 Electrochem. Soc. Interface 29 44 DOI 10.1149/2.F06202IF.
 
+Cavaliere, P., Perrone, A., Silvello, A., Stagnoli, P., & Duarte, P. (2022). Integration of Open Slag Bath Furnace with Direct Reduction Reactors for New-Generation Steelmaking. Metals, 12(2), 203. https://doi.org/10.3390/met12020203
+
+Guiyan Zang, Pingping Sun, Amgad Elgowainy, Pallavi Bobba, Colin McMillan, Ookie Ma, Kara Podkaminer, Neha Rustagi, Marc Melaina, Mariya Koleva, Cost and life cycle analysis for deep CO2 emissions reduction of steelmaking: Blast furnace-basic oxygen furnace and electric arc furnace technologies, International Journal of Greenhouse Gas Control, Volume 128, 2023, 103958, ISSN 1750-5836, https://doi.org/10.1016/j.ijggc.2023.103958.
+
 Hoffmann, E., Jordan, K., Pistorius, P. C., Karplus, V. J. (2024). decarbSTEEL (Decarbonizing Steelmaking TechnoEconomic EvaLuation) Tool Version 5. Carnegie Mellon University. Model. https://doi.org/10.1184/R1/27119169.v5
 
 Gael D. Ulrich, A Guide To Chemical Engineering Process Design and Economics. 1984. John Wiley & Sons. 
@@ -41,6 +45,9 @@ Subramani Krishnan, Blanca Corona, Gert Jan Kramer, Martin Junginger, Vinzenz Ko
 
 Subramani Krishnan, Vinzenz Koning, Matheus Theodorus de Groot, Arend de Groot, Paola Granados Mendoza, Martin Junginger, Gert Jan Kramer, Present and future cost of alkaline and PEM electrolyser stacks, International Journal of Hydrogen Energy, Volume 48, Issue 83, 2023, Pages 32313-32330, ISSN 0360-3199, https://doi.org/10.1016/j.ijhydene.2023.05.031.
 
-U.S. Bureau of Labor Statistics. Occupational Employment and Wage Statistics: 51-4051 Metal-Refining Furnace Operators and Tenders. May 2023. https://www.bls.gov/oes/2023/may/oes514051.htm.
+U.S. Bureau of Labor Statistics. May 2023 National Industry-Specific Occupational Employment and Wage Estimates
+NAICS 331100 - Iron and Steel Mills and Ferroalloy Manufacturing. May 2023. https://www.bls.gov/oes/2023/may/naics4_331100.htm.
 
 U.S. Department of Energy. June 2015. Bandwidth Study on Energy Use and Potential Energy Saving Opportunities in U.S. Iron and Steel Manufacturing. https://www.energy.gov/sites/prod/files/2015/08/f26/iron_and_steel_bandwidth_report_0.pdf.
+
+Valentin Vogl, Max Åhman, Lars J. Nilsson, Assessment of hydrogen direct reduction for fossil-free steelmaking, Journal of Cleaner Production, Volume 203, 2018, Pages 736-745, ISSN 0959-6526, https://doi.org/10.1016/j.jclepro.2018.08.279.
