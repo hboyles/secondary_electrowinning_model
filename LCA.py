@@ -62,15 +62,17 @@ def eaf_scope_1(r):
        'coal':r['mass CO injected C']/Compound('CO').molar_mass()*Compound('CO2').molar_mass()/1000}
     return e
 
-def eaf_scope_2(r,emissions_factor):
-    e = r['total energy consumption']*emissions_factor/1000 #tonne CO2e/tonne LS
+def eaf_scope_2(r,emissions_factor,sci_energy,r_1tls):
+    e = {'eaf':r['total energy consumption']*emissions_factor,
+         'sci':r_1tls["mass SCI"]/1000*sci_energy*emissions_factor} #kg CO2e/tonne LS
     return e
 
-def eaf_scope_3(r,r_1tls):
+def eaf_scope_3(r,r_1tls,scope_3_sci):
     ef = EMISSIONS_FACTORS
-    e = {'oxygen':ef['oxygen']*r_1tls['Nm3 O2'],
-         'electrodes':ef['electrodes']*r['electrode mass'],
-         'pig iron':ef['pig iron']*r_1tls['mass pig iron']/1000,
-         'burnt doloma':ef['burnt doloma']*r_1tls["Mass doloma"]/1000,
-         'burnt lime':ef['burnt lime']*r_1tls["Mass lime"]/1000}
+    e = {'oxygen': ef['oxygen'] * r_1tls['Nm3 O2'],
+         'electrodes': ef['electrodes'] * r['electrode mass'],
+         'pig iron': ef['pig iron'] * r_1tls['mass pig iron'] / 1000,
+         'burnt doloma': ef['burnt doloma'] * r_1tls["Mass doloma"] / 1000,
+         'burnt lime': ef['burnt lime'] * r_1tls["Mass lime"] / 1000,
+         'sci':r_1tls["mass SCI"]/1000*scope_3_sci}
     return e

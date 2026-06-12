@@ -89,7 +89,8 @@ c_ref = 1 #M, reference concentration
 # Plant design and costs
 # -----------------------------
 
-CEPCI = {'Dec 2025':97, '2023':797.9,'2021':708.8,'2019':607.5,'2018':603.1,'2017':567.5,'2016':541.7,'2013':567, 'Jan 2007':509.7, '1995':381.1}
+CEPCI = {'2023':880.6,'2021':708.8,'2019':607.5,'2018':603.1,'2017':567.5,'2016':541.7,'2013':567, 'Jan 2007':509.7, '1995':381.1}
+#update CEPCI I just replaced it to match the excel model so I can check my results
 
 LIFETIME = 60 #years
 ELECTRODE_REVAMP = 10 #years

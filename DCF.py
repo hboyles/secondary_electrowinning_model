@@ -44,7 +44,6 @@ def dcf(equipment_costs,energy_required,mass_Fe,base_refill,DI_water,labor_cost,
     MCT = df['Maintenance Costs, $'].sum()/(capacity*constants.LIFETIME) #Maintenance costs per tonne iron, $/tFe
     CPT = df['Discounted Capital Costs, $'].sum()/(capacity*constants.LIFETIME) #Discounted capital costs per tonne iron, $/tFe
     LCOI = (df['Total Variable Costs, $'].sum()+df['Discounted Capital Costs, $'].sum()+df['Maintenance Costs, $'].sum()+df["Labor Costs, $"].sum())/(capacity*constants.LIFETIME)
-    print('lcoi:',LCOI)
     #CAPEX is incapital_cost/plant_capacity
     '''summary_df = pd.DataFrame({'Value':['Electricity Costs','Other Variable Costs','Maintenance Costs','Capital Costs','Labor Costs','Levelized Cost of Iron'],
                                'Cost ($/tFe)':[ECT,VCT,MCT,CPT,LCT,LCOI]})'''

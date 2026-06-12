@@ -9,7 +9,7 @@ from chemlib import Element, Reaction, Compound
 import pandas as pd
 from enthalpy_calcs import calculate_enthalpy,slag_enthalpy
 
-def eaf_mass_balance(eaf_inputs,slag_composition,ratio_Fe2_Fe3,mass_sci):
+def eaf_mass_balance(eaf_inputs,slag_composition,ratio_Fe2_Fe3,recovered_inputs):
     """
     Calculates the full EAF mass balance model and returns all intermediate and final values.
     """
@@ -18,7 +18,7 @@ def eaf_mass_balance(eaf_inputs,slag_composition,ratio_Fe2_Fe3,mass_sci):
     #------------------------------
     #Mass basis 1 tonne of charge
     # ------------------------------
-    r['mass SCI'] = mass_sci
+    r['mass SCI'] = recovered_inputs['SCI'] #kg/tonne charge
     r['mass pig iron']=r['mass basis']*r['alt iron fraction']-r['mass SCI']
     r['mass scrap']=r['mass basis']*(1-r['alt iron fraction'])
 
@@ -145,10 +145,12 @@ def eaf_mass_balance(eaf_inputs,slag_composition,ratio_Fe2_Fe3,mass_sci):
     r_1t_LS['Nm3 O2'] = r_1t_LS['total moles O2 input']*8.314*273.15/101325*1000
 
     #flux addition
-    MgO_doloma=r_1t_LS['mass MgO slag']
+    r_1t_LS['MgO SCI'] = recovered_inputs['MgO'] #kg/tonne LS
+    r_1t_LS['CaO SCI'] = recovered_inputs['CaO'] #kg/tonne LS
+    MgO_doloma=r_1t_LS['mass MgO slag']-r_1t_LS['MgO SCI']
     CaO_doloma=Compound('CaO').molar_mass()/Compound('MgO').molar_mass()*MgO_doloma
     r_1t_LS["Mass doloma"]=MgO_doloma+CaO_doloma
-    r_1t_LS["Mass lime"]=r_1t_LS['CaO mass input']-CaO_doloma
+    r_1t_LS["Mass lime"]=r_1t_LS['CaO mass input']-(CaO_doloma+r_1t_LS['CaO SCI'])
 
     #slag composition
     slag_comp = {'FeO': r_1t_LS['mass FeO slag']/r_1t_LS['mass slag'],
@@ -165,23 +167,25 @@ def eaf_mass_balance(eaf_inputs,slag_composition,ratio_Fe2_Fe3,mass_sci):
 
     return r,r_1t_LS, slag_comp
 
-def SCI_plant_capacity(eaf_inputs,eaf_results,SCI_rate):
+def SCI_plant_capacity(eaf_inputs,eaf_results,SCI_rate,mass_mgo,mass_cao):
     """
        This function calculated the annual SCI production for a co-located SCI and EAF plant.
        Parameters:
            SCI_rate (float): Metric ton of SCI production per metric ton of EAF slag.
            eaf_inputs (dict): EAF plant parameters including the eaf capacity in tonnes.
            eaf_results (dict): EAF plant mass balance results including the mass of slag produced per tonne liquid steel.
-
        Returns:
            sci_capacity (float): The annual capacity of a co-located SCI plant
            mass_sci (float): The amount of SCI produced per tonne of EAF charge
        """
     annual_slag = eaf_results['mass slag']*0.001*eaf_inputs['capacity'] #tonnes slag/year
     sci_capacity = annual_slag*SCI_rate #tonnes SCI/year
-    mass_sci = eaf_inputs['mass slag']*SCI_rate #kg SCI/ tonne charge
-
-    return sci_capacity, mass_sci
+    recovered_inputs = {#kg SCI/ tonne charge
+        'SCI':eaf_inputs['mass slag']*SCI_rate,
+        #kg/tonne LS
+        'MgO':eaf_results['mass slag']*mass_mgo,
+        'CaO':eaf_results['mass slag']*mass_cao}
+    return sci_capacity, recovered_inputs
 
 def eaf_energy_balance(r,r_1t_LS,slag_comp,Ti,Tf):
     """

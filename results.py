@@ -6,7 +6,6 @@ This module
 from main import sci_model,eaf_model, run_model
 from inputs import slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,discount_rate,eaf_inputs
 from inputs import Fe2_Fe3_RATIO
-from inputs import plant_capacity
 import plotly.express as px
 import pandas as pd
 
@@ -22,7 +21,6 @@ dcf_df, summary_df, capex, energy, scope_3_emissions, scope_2_emissions = sci_mo
 #Running overall model
 total_emissions_b, LCOS_b,total_emissions, LCOS=run_model(eaf_inputs, EF_GRID_ELECTRICITY, operational_costs, slag_composition, Fe2_Fe3_RATIO,ACID_CONC,BASE_CONC,discount_rate)
 
-print(total_emissions_b, LCOS_b,total_emissions, LCOS)
 '''
 #plotting results
 #writing results to csv

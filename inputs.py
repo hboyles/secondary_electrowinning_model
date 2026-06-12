@@ -128,7 +128,6 @@ t_OPERATIONAL = 350*24*60*60  #s
 t_OPERATIONAL_DAYS = 350
 t_BATCH = 300*24*60*60 #batch production time, s.
 t_BATCH_DAYS = 300 #batch production time, days.
-plant_capacity = 100000 #t/year
 
 # -----------------------------
 # Labor inputs

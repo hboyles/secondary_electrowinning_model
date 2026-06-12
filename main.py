@@ -9,6 +9,8 @@ from inputs import abg_inputs, ew_inputs, labor_requirement, eaf_inputs, Fe2_Fe3
 import energy_balance
 import inputs
 import plant_parameters
+from plant_parameters import CaSO4_dissolution_tank_parameters,thickener,ball_mill,dryer, furnace, precipitation_tank
+from plant_parameters import leaching_tank
 import LCA
 import DCF
 import pandas as pd
@@ -59,7 +61,7 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
     CaOH2_produced,ABG_salt_produced_Ca,vol_water_added_Ca,total_base_CaSO4,vol_solution_CaSO4_dissolution = mass_balance.CaSO4_dissolution(base_concentration,CaSO4_separated)
 
     #CaSO4 thickener and furnace
-    mass_CaO,mass_steam_furnace = mass_balance.CaSO4_thickener(CaOH2_produced)
+    mass_CaO,mass_steam_furnace = mass_balance.CaSO4_thickener(CaOH2_produced) #kg CaO/kg slag
     mole_balance.append({'step':'calcium oxide production',
                          'acid moles':0,
                          'base moles':total_base_CaSO4/Compound(BASE).molar_mass(),
@@ -110,7 +112,7 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
 
     #Precipitation of Mg(OH)2 and MgO furnace
     mass_NaOH_Mg_precip,mass_MgOH2_Mg_precip,mass_abg_Mg_precip,vol_water_Mg_precip = mass_balance.precipitation_MgOH2(third_leachate_composition,base_concentration)
-    mass_MgO = mass_balance.MgO_furnace(mass_MgOH2_Mg_precip)
+    mass_MgO = mass_balance.MgO_furnace(mass_MgOH2_Mg_precip) #kg MgO/kg Slag
     mole_balance.append({'step':'Mg 2+ precipitation',
                          'acid moles':0,
                          'base moles':mass_NaOH_Mg_precip/Compound(BASE).molar_mass(),
@@ -160,7 +162,7 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
     # Plant Sizing
     # -----------------------------
 
-    capacity,mass_sci = SCI_plant_capacity(eaf_inputs,eaf_results,mass_fe) #mass_sci in kg SCI/ tonne EAF charge
+    capacity,recovered_inputs = SCI_plant_capacity(eaf_inputs,eaf_results,mass_fe,mass_MgO,mass_CaO) #mass_sci in kg SCI/ tonne EAF charge
 
     # -----------------------------
     # Energy Balance
@@ -184,31 +186,33 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
     # -----------------------------
 
     #filter parameters
-    filter_cost, filter_parameters = plant_parameters.filter_parameters(final_composition, mass_fe)
+    filter_cost, filter_parameters = plant_parameters.filter_parameters(final_composition, mass_fe,capacity)
 
     #leaching and precipitation reactor parameters
-    leaching_tank_cost,leaching_tank_parameters = plant_parameters.leaching_tank_parameters(mass_fe,vol_acid)
-    precipitation_tank_cost, precipitation_tank_parameters = plant_parameters.precipitation_tank_parameters(final_composition,mass_fe,leaching_tank_parameters['cost per tank, $'])
+    leaching_tank_cost,leaching_tank_parameters = leaching_tank(mass_fe,vol_acid,capacity)
+    precipitation_tank_cost, precipitation_tank_parameters = precipitation_tank(final_composition, mass_fe,
+                                                                                leaching_tank_parameters['cost per tank, $'],
+                                                                                capacity)
 
     #CaSO4 dissolution and thickener reactor parameters
-    CaSO4_dissolution_cost, CaSO4_dissolution_parameters = plant_parameters.CaSO4_dissolution_tank_parameters(vol_solution_CaSO4_dissolution,mass_fe)
-    thickener_cost, thickener_parameters = plant_parameters.thickener(vol_solution_CaSO4_dissolution,mass_fe)
+    CaSO4_dissolution_cost, CaSO4_dissolution_parameters = CaSO4_dissolution_tank_parameters(vol_solution_CaSO4_dissolution,mass_fe,capacity)
+    thickener_cost, thickener_parameters = thickener(vol_solution_CaSO4_dissolution,mass_fe,capacity)
 
     #Ball mill
-    ball_mill_cost, ball_mill_parameters = plant_parameters.ball_mill(mass_fe)
+    ball_mill_cost, ball_mill_parameters = ball_mill(mass_fe,capacity)
 
     #Dryer
-    dryer_cost, dryer_parameters = plant_parameters.dryer(SiO2_in_CaSO4,mass_AlPO4,mass_hydroxide_precipitation,mass_fe)
+    dryer_cost, dryer_parameters = dryer(SiO2_in_CaSO4,mass_AlPO4,mass_hydroxide_precipitation,mass_fe,capacity)
 
     #Furnace
-    furnace_cost = plant_parameters.furnace(E_MgO_furnace,E_CaO_furnace)
+    furnace_cost = furnace(E_MgO_furnace,E_CaO_furnace,capacity)
 
     #Cell manufacturing costs
     ABG_parameters, ABG_material_costs, ABG_stack_costs, ABG_material_quantities = plant_parameters.abg_cell(ABG_parameters, material_prices)
-    EW_parameters = plant_parameters.ew_cell(EW_parameters)
+    EW_parameters = plant_parameters.ew_cell(EW_parameters,capacity)
 
     #ABG and EW rectifier costs
-    rectifier_cost = plant_parameters.rectifier(ABG_parameters, EW_parameters)
+    rectifier_cost = plant_parameters.rectifier(ABG_parameters, EW_parameters,capacity)
 
     #overall cost and material requirements
     labor_cost = plant_parameters.labor(labor_requirement,operational_costs)
@@ -222,7 +226,7 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
                      'Ball mill':ball_mill_cost,
                      'Dryers':dryer_cost,
                      'Furnace':furnace_cost,
-                     'Ion exchange':plant_parameters.ion_exchange(final_composition,mass_fe),
+                     'Ion exchange':plant_parameters.ion_exchange(final_composition,mass_fe,capacity),
                      'ABG cell':sum(ABG_stack_costs.values())/capacity,
                      'EW cell':EW_parameters["CAPEX ($)"]/capacity,
                      'Rectifier':rectifier_cost}
@@ -249,48 +253,53 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
     #DCF
     discounted_cash_flow, results_summary = DCF.dcf(capital_costs,energy_required,mass_fe,base_refill,
                                                     DI_water,labor_cost,operational_costs,r,capacity)
-    return discounted_cash_flow, results_summary, capital_costs, energy_required, scope_3_emissions, scope_2_emissions,mass_sci,capacity
+    return (discounted_cash_flow, results_summary, capital_costs, energy_required,
+            scope_3_emissions, scope_2_emissions,recovered_inputs,capacity)
 
 #EAF model
-def eaf_model(inputs,electricity_ef,input_costs,slag_composition,ratio_Fe2_Fe3,mass_sci,sci_cost,sci_capacity):
+def eaf_model(inputs,electricity_ef,input_costs,slag_composition,ratio_Fe2_Fe3,recovered_inputs,sci_cost,sci_capacity,scope_3_sci,sci_energy):
     """
     This function runs the TEA and DCF analysis for EAF steel production with
     :return:
     """
     #Computing mass balance
-    r, r_1t_LS,slag_comp = eaf_mass_balance(inputs,slag_composition,ratio_Fe2_Fe3,mass_sci)
+    r, r_1t_LS,slag_comp = eaf_mass_balance(inputs,slag_composition,ratio_Fe2_Fe3,recovered_inputs)
 
     #Computing energy balance
     energy_consumption, heat_losses = eaf_energy_balance(r, r_1t_LS, slag_comp, 298, 1873)
 
     #Computing CO2 emissions
     scope_1 = LCA.eaf_scope_1(r_1t_LS)
-    scope_2 = LCA.eaf_scope_2(r,electricity_ef)
-    scope_3 = LCA.eaf_scope_3(r,r_1t_LS)
-    total_emissions = sum(scope_1.values())+scope_2+sum(scope_3.values())
-
+    scope_2 = LCA.eaf_scope_2(r,electricity_ef,sci_energy,r_1t_LS)
+    scope_3 = LCA.eaf_scope_3(r,r_1t_LS,scope_3_sci)
+    total_emissions = sum(scope_1.values())+sum(scope_2.values())+sum(scope_3.values())
+    print(scope_2)
+    print(scope_3)
     #Computing levelized cost of steel (LCOS)
     capex,opex,LCOS = DCF.eaf_dcf(r,r_1t_LS,input_costs,sci_cost,sci_capacity)
     return total_emissions, LCOS, r, r_1t_LS
 
 def run_model(eaf_inputs, electricity_ef, operational_costs, slag_comp, ratio_Fe2_Fe3,ACID_CONC,BASE_CONC,discount_rate):
-    #Run baseline EAF model
-    mass_sci_b = 0
+    #---Run baseline EAF model---
+    #Set baseline inputs from SCI equal to zero
+    recovered_inputs_b = {'SCI':0,'MgO':0,'CaO':0}
     sci_costs = {'Electricity Costs':0,'Other Variable Costs':0,'Maintenance Costs':0,'Capital Costs':0,
                   'Labor Costs':0,'Levelized Cost of Iron':0}
     sci_capacity_b = 0
     total_emissions_b, LCOS_b, eaf_inputs_b, eaf_results_b = eaf_model(eaf_inputs, electricity_ef, operational_costs,
-                                                                       slag_comp, ratio_Fe2_Fe3,mass_sci_b,sci_costs,sci_capacity_b)
+                                                                       slag_comp, ratio_Fe2_Fe3,recovered_inputs_b,sci_costs,
+                                                                       sci_capacity_b,scope_3_sci=0,sci_energy=0)
 
     #Run SCI model
-    dcf_df, summary_df, capex, energy, scope_3_emissions, scope_2_emissions,mass_sci,sci_capacity = sci_model(slag_comp, ACID_CONC, BASE_CONC,
-                                                                                        electricity_ef,operational_costs,
-                                                                                        discount_rate, eaf_inputs_b,
-                                                                                        eaf_results_b)
+    dcf_df, summary_df, capex, energy, scope_3_emissions, scope_2_emissions,recovered_inputs,sci_capacity = sci_model(slag_comp,
+            ACID_CONC, BASE_CONC,electricity_ef,operational_costs,discount_rate, eaf_inputs_b,eaf_results_b)
+    sci_energy = sum(energy.values())
+    sci_scope_3 = sum(scope_3_emissions.values())
 
     #Re-run EAF model with SCI as an input
     total_emissions, LCOS, eaf_inputs, eaf_results = eaf_model(eaf_inputs, electricity_ef, operational_costs,
-                                                                       slag_comp, ratio_Fe2_Fe3,mass_sci,summary_df,sci_capacity)
+                                                               slag_comp, ratio_Fe2_Fe3,recovered_inputs,summary_df,
+                                                               sci_capacity,sci_scope_3,sci_energy)
     return total_emissions_b, LCOS_b,total_emissions, LCOS
 
 #Intializing function to update inputs to EAF mass balance for each plant in EAF roundup dataset
