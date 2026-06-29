@@ -4,6 +4,8 @@ energy_balance.py
 
 import math
 import constants
+from constants import So_H2O,So_H2,So_O2,So_Fe_2ion,So_Fe,So_OH_ion,So_H_ion,F,T_ref,R,Kb,mu_h2o,r_s_Fe_2ion,r_s_Na_ion
+from constants import r_s_SO4_2ion,r_s_H_ion
 import inputs
 from chemlib import Compound
 
@@ -12,47 +14,60 @@ def abg_energy_balance(target_concentration,acid_required,base_required,mass_fe_
     ABG energy balance.
     """
     #defining operating current density, current efficiency, electrode area and establishing dictionary to store ABG plant parameters.
-    J_ABG = ABG_parameters['J (A/m^2)']
+    J = ABG_parameters['J (A/m^2)']
     ETA_CURRENT = ABG_parameters['ETA (%)']
     A_CATHODE_ABG = ABG_parameters['electrode active area (m^2)']
     t_membrane = ABG_parameters['membrane thickness (m)']
+    T=ABG_parameters['T (K)']
 
-    #Reversible potential calculations
+    # ---Reversible potential calculations---
+    # Overall reaction: 2H2O → 2H+ + 2OH-
+    Eo=constants.E_0_C_ABG-constants.E_0_A_ABG
+    # standard entropy change for overall reaction
+    dS = (2*So_OH_ion+2*So_H_ion)-(2*So_H2O)
     conc_OH_ion = inputs.ACID_CONC
     conc_H_ion = inputs.ACID_CONC
-    S0_rxn = (2*constants.S0_OH_ion+2*constants.S0_H_ion)-(2*constants.S0_H2)
-    E_rev = ((constants.E_0_C_ABG-constants.E_0_A_ABG)+S0_rxn/(constants.n_ABG*constants.F)*(inputs.T_operation_ABG-constants.T_ref)-
-             constants.R*inputs.T_operation_ABG/(constants.n_ABG*constants.F)*
-             math.log((conc_OH_ion/constants.c_ref)**constants.v_OH_ion_ABG*(conc_H_ion/constants.c_ref)**constants.v_H_ion_ABG))
+    #activity coefficient term
+    v_OH_ion=2
+    v_H_ion=2
+    a_term=(conc_OH_ion)**v_OH_ion*(conc_H_ion)**v_H_ion
+    E_rev = Eo+dS/(ABG_parameters['n']*F)*(T-T_ref)-R*T/(ABG_parameters['n']*F)*math.log(a_term)
 
-    #Cathode chamber overpotentials
+    #---Cathode half cell overpotential calculations---
     #Using the Tafel simplification of the Butler-Volmer equation to calculate the activation overpotential at the cathode.
-    n_act_cathode = constants.tafel_slope_HER_pt*math.log10(J_ABG/constants.J0_HER_pt) #V
-    D_Na = constants.Kb*inputs.T_operation_ABG/(2*constants.R_Na*constants.NM_M*constants.V_H2O)
-    moles_hydroxide_cathode = inputs.t_OPERATIONAL*J_ABG*A_CATHODE_ABG/constants.ne_ABG/constants.F  # moles/year
-    conductivity_Na_ion_cathode = (target_concentration+2*inputs.M_NA2SO4_C)*1000*D_Na*(constants.Q_Na**2)*(constants.F**2)/constants.R/inputs.T_operation_ABG  # S/m
-    conductivity_SO4_ion_cathode = inputs.M_NA2SO4_C*1000*constants.D_SO4*(constants.Q_SO4**2)*(constants.F**2)/constants.R/inputs.T_operation_ABG  # S/m
-    n_ohmic_cathode = J_ABG*((inputs.W_C_ABG/(conductivity_Na_ion_cathode+conductivity_SO4_ion_cathode))+(t_membrane/constants.K_Na_Nafion))  # V
+    b = ABG_parameters['bref cathode (V/dec)']*ABG_parameters['T (K)']/ABG_parameters['Tref cathode (K)']
+    a=-b*math.log10(ABG_parameters['Jo,ref cathode (A/m2)'])
+    jo = 10**(-a/b)
+    n_act_cathode = b*math.log10(J/jo) #V
 
-    #Anode chamber overpotentials
-    #Applying a temperature correction to the literature exchange current density using the Arrhenius rate dependence.
-    J0_corrected = constants.J0_ref_HOR_pt*math.exp((-constants.Ea_HOR_pt/constants.R)*((1/inputs.T_operation_ABG)-(1/constants.T_ref_HOR_pt)))
+    #Cathode ohmic overpotential
+    D_SO4_ion = Kb*T/(6*math.pi*mu_h2o*r_s_SO4_2ion*0.0000000001)
+    D_Na_ion = Kb*T/(6*math.pi*mu_h2o*r_s_Na_ion*0.0000000001)
+    sigma_Na_ion_cathode = (target_concentration+2*inputs.M_NA2SO4_C)*1000*D_Na_ion*(constants.Z_Na_ION**2)*(F**2)/R/T  # S/m
+    sigma_SO4_ion_cathode = inputs.M_NA2SO4_C*1000*D_SO4_ion*(constants.Z_SO4_ION**2)*(F**2)/R/T  # S/m
+    n_ohmic_cathode = J*((ABG_parameters['electrode chamber width (m)']/(sigma_Na_ion_cathode+sigma_SO4_ion_cathode))+(t_membrane/constants.K_Na_Nafion))  # V
+
+    #---Anode half cell overpotential calculations---
     #Using the linearized Butler-Volmer form to calculate the activation overpotential at the anode.
-    n_act_anode = constants.R*inputs.T_operation_ABG/constants.F*(J_ABG/J0_corrected) #V.
-    conductivity_H_anode = inputs.M_H_A*constants.D_H*1000*inputs.Z_H_ION**2*constants.F**2/constants.R/inputs.T_operation_ABG  # S/m
-    conductivity_Na_ion_anode = 2*inputs.M_Na2SO4_A*1000*D_Na*constants.Q_Na**2*constants.F**2/constants.R/inputs.T_operation_ABG  # S/m
-    conductivity_SO4_ion_anode = inputs.M_Na2SO4_A*1000*constants.D_SO4*constants.Q_SO4**2*constants.F**2/constants.R/inputs.T_operation_ABG  # S/m
-    n_ohmic_anode =(1/(conductivity_H_anode+conductivity_Na_ion_anode+conductivity_SO4_ion_anode)*J_ABG*inputs.W_A_ABG+1/constants.K_H_Nafion*J_ABG*t_membrane)  # V
+    n_act_anode = (R*T)/F*J/ABG_parameters['Jo anode (A/m2)'] #V
+
+    #Anode ohmic overpotential
+    D_H_ion = Kb*T/(6*math.pi*mu_h2o*r_s_H_ion*0.0000000001)
+    sigma_H_anode = inputs.M_H_A*D_H_ion*1000*constants.Z_H_ion**2*F**2/R/T  # S/m
+    sigma_Na_ion_anode = 2*inputs.M_Na2SO4_A*1000*D_Na_ion*constants.Z_Na_ION**2*F**2/R/T  # S/m
+    sigma_SO4_ion_anode = inputs.M_Na2SO4_A*1000*D_SO4_ion*constants.Z_SO4_ION**2*F**2/R/T  # S/m
+    n_ohmic_anode =(1/(sigma_H_anode+sigma_Na_ion_anode+sigma_SO4_ion_anode)*J*ABG_parameters['electrode chamber width (m)']+1/constants.K_H_Nafion*J*t_membrane)  # V
+
+    # ---Cell voltage calculations---
+    cell_V = -1 * (E_rev - (n_act_anode + n_act_cathode) - (n_ohmic_cathode + n_ohmic_anode))  # V
 
     # Energy Requirements
-    #cell_V = -1*(E_rev-(n_act_anode+n_act_cathode)-(n_ohmic_cathode+n_ohmic_anode))  # V
-    cell_V = 2.107 #placeholder
-    t_1g_NaOH = constants.ne_ABG*constants.F/(Compound('NaOH').molar_mass()*J_ABG*A_CATHODE_ABG)  # s/g NaOH, time required for 1g NaOH.
-    E_1g_NaOH = cell_V*J_ABG*A_CATHODE_ABG/ETA_CURRENT* t_1g_NaOH / 1000  # kJ/g NaOH
+    t_1g_NaOH = constants.ne_ABG*constants.F/(Compound('NaOH').molar_mass()*J*A_CATHODE_ABG)  # s/g NaOH, time required for 1g NaOH.
+    E_1g_NaOH = cell_V*J*A_CATHODE_ABG/ETA_CURRENT* t_1g_NaOH / 1000  # kJ/g NaOH
     E_1t_NaOH = E_1g_NaOH * 2.77778e-7 / 1e-6  # MWh/metric ton NaOH
 
     # annual ABG cell operation
-    acid_production_rate = J_ABG*A_CATHODE_ABG*inputs.t_OPERATIONAL/constants.ne_ABG/constants.F/1000 #kmol/year/cell
+    acid_production_rate = J*A_CATHODE_ABG*inputs.t_OPERATIONAL/constants.ne_ABG/constants.F/1000 #kmol/year/cell
     acid_per_t_Fe = acid_required/mass_fe_electroplating* 1000 #kmol/t Fe
     base_per_t_Fe = base_required/mass_fe_electroplating* 1000 #kmol/t Fe
     production_rate = max(acid_per_t_Fe,base_per_t_Fe)
@@ -63,7 +78,7 @@ def abg_energy_balance(target_concentration,acid_required,base_required,mass_fe_
 
     # heat recovery from ABG cells
     ABG_V = n_ohmic_anode+n_ohmic_cathode+n_act_anode+n_act_cathode # V
-    E_losses_ABG = ABG_V*J_ABG*A_CATHODE_ABG*t_1g_NaOH/1000*(2.77778e-7/1e-6)*base_required*Compound('NaOH').molar_mass()/1000 # MWh/t Fe
+    E_losses_ABG = ABG_V*J*A_CATHODE_ABG*t_1g_NaOH/1000*(2.77778e-7/1e-6)*base_required*Compound('NaOH').molar_mass()/1000 # MWh/t Fe
     E_heating_ABG = E_losses_ABG*constants.ETA_HEAT_RECOVERY
 
     #storing results in ABG parameters dictionary.
@@ -88,39 +103,71 @@ def ew_energy_balance(conc_Fe_dissolution,conc_SO4_dissolution,conc_Na_dissoluti
     J = EW_parameters["J (A/m^2)"]
     A = EW_parameters["electrode area (m^2)"]
     EW_efficiency = EW_parameters["eta"]
+    T=EW_parameters["T (K)"]
 
-    #Iron half reaction.
-    conductivity_Fe_ion_EW = conc_Fe_dissolution*1000*constants.D_Fe2_ION *constants.Z_Fe2_ION**2*constants.F**2/constants.R/constants.T_R_Fe
-    conductivity_SO4_ion_EW = conc_SO4_dissolution*1000*constants.D_SO4*constants.Z_SO4_ION**2 *constants.F ** 2/constants.R/constants.T_R_Fe
-    conductivity_Na_ion_Fe_EW = conc_Na_dissolution*1000*constants.D_Na_EW*constants.Z_Na_ION** 2*constants.F**2/constants.R/constants.T_R_Fe
-    total_conductivity_Fe_reaction = conductivity_Fe_ion_EW + conductivity_SO4_ion_EW + conductivity_Na_ion_Fe_EW
-    E_rev_Fe_EW =(constants.E_0_Fe2_Fe+constants.S_Fe_EW*(constants.T_R_Fe-constants.T_ref)/(2*constants.F)+(constants.R*constants.T_R_Fe)*math.log10(1/conc_Fe_dissolution)/(2*constants.F))  # V
-    activation_overpotential_Fe = 0
-    #assuming negligible due to reaction kinetics and lack of empirical data
-    n_ohmic_EW = -1/total_conductivity_Fe_reaction*constants.D_ELECTRODES*J
-    half_cell_v_fe = E_rev_Fe_EW + activation_overpotential_Fe + n_ohmic_EW
+    # ---Reversible potential calculations---
+    #Overall reaction: H2O + Fe2+ → Fe + 2H+ + 1/2O2
+    Eo=EW_parameters['Eo cathode (V)']-EW_parameters['Eo anode (V)']
+    #standard entropy change for overall reaction
+    dS=(So_Fe+2*So_H_ion+0.5*So_O2)-(So_H2O+So_Fe_2ion)
+    #activity coefficients calculations
+    #activity coefficient for a pure metal is 1
+    a_Fe=1
+    v_Fe=1
+    #activity coefficient of H+ is equal to the pH at the cathod which is 1
+    a_H_ion=1
+    v_H_ion=2
+    #activity coefficient for an ideal gas equal to the partial pressure over the reference pressure.
+    a_O2=1
+    v_O2=0.5
+    #water is approximated as pure liquid with activity coefficient of 1
+    a_h2o=1
+    v_h2o=1
+    #activity coefficient for a dilute ideal solution is molar concentration of species over standard state concentration (1M)
+    a_fe_2ion=conc_Fe_dissolution
+    v_fe_2ion=1
+    a_term = (a_Fe**v_Fe*a_H_ion**v_H_ion*a_O2**v_O2)/(a_h2o**v_h2o*a_fe_2ion**v_fe_2ion)
+    #reversible potential
+    Erev=Eo+dS/(EW_parameters['n']*F)*(T-T_ref)-(R*T)/(EW_parameters['n']*F)*math.log(a_term)
 
-    #Water half reaction.
-    vol_NaHSO4_EW = inputs.M_NaHSO4*constants.V_R_Fe*Compound('NaHSO4').molar_mass() /constants.NaHSO4_DENSITY
-    vol_Na2SO4_EW = inputs.M_Na2SO4*constants.V_R_Fe* Compound('Na2SO4').molar_mass()/constants.NaHSO4_DENSITY
-    conc_Na_ion = 2*inputs.M_NaHSO4 # M
-    conc_SO4_ion = inputs.M_NaHSO4+inputs.M_Na2SO4
-    conductivity_Na_ion_H2O_EW = conc_Na_ion*1000*constants.D_Na_EW*constants.Z_Na_ION**2 *constants.F**2/constants.R/constants.T_R_H2O  # S/m
-    conductivity_SO4_ion_H2O_EW = conc_SO4_ion*1000*constants.D_SO4*constants.Z_SO4_ION** 2 *constants.F**2/constants.R/constants.T_R_H2O  # S/m
-    total_conductivity_H2O_reaction = conductivity_Na_ion_H2O_EW + conductivity_SO4_ion_H2O_EW  # S/m
-    E_rev_H2O_EW =-1*(constants.E_0_H2O+constants.S_H2O_EW*(constants.T_R_H2O-constants.T_ref)/(2*constants.F))
-    if inputs.ew_catalyst == 'IrO2':
-        eta_H2O = constants.E_SCE-constants.OER_SCE  #Activation overpotential of iridium-oxide catalyst, V.
-    elif inputs.ew_catalyst == 'PbAg':
-        eta_H2O = constants.a_Pb_Ag+constants.b_Pb_Ag*math.log10(J/1000)-constants.E_0_SCE #Activation overpotential of lead-silver catalyst, V
-    else:
-        raise Exception('Unknown electrowinning cell catalyst type')
-    ohmic_overpotential_H2O = 1/total_conductivity_H2O_reaction*constants.D_ELECTRODES*J # V
-    half_cell_v_H2O = E_rev_H2O_EW + eta_H2O + ohmic_overpotential_H2O  # V
+    #---Cathode half cell overpotential calculations---
+    # neglected activation overpotential for Fe reduction due to lack of literature values and because the reaction is likely mass transport limited
+    n_act_cathode = 0
 
-    # Energy requirements electrowinning
-    #v_EW = half_cell_v_H2O - half_cell_v_fe  #V
-    cell_V = 3.12 #placeholder
+    #Ohmic overpotential
+    #diffusion coefficients
+    D_Fe_2ion=Kb*T/(6*math.pi*mu_h2o*r_s_Fe_2ion*0.0000000001)
+    D_SO4_ion=Kb*T/(6*math.pi*mu_h2o*r_s_SO4_2ion*0.0000000001)
+    D_Na_ion=Kb*T/(6*math.pi*mu_h2o*r_s_Na_ion*0.0000000001)
+    #ionic conductivity
+    sigma_Fe_2ion_cathode=conc_Fe_dissolution*1000*D_Fe_2ion*constants.Z_Fe2_ION**2*F**2/R/T #S/m
+    sigma_SO4_ion_cathode=conc_SO4_dissolution*1000*D_SO4_ion*constants.Z_SO4_ION**2*F ** 2/R/T #S/m
+    sigma_Na_ion_cathode=conc_Na_dissolution*1000*D_Na_ion*constants.Z_Na_ION**2*F**2/R/T #S/m
+    sigma_total_cathode=sigma_Fe_2ion_cathode+sigma_SO4_ion_cathode+sigma_Na_ion_cathode
+    n_ohmic_cathode = 1/sigma_total_cathode*EW_parameters['electrode chamber width (m)']*J
+
+    #---Anode half cell overpotential calculations---
+    #Calculating activation overpotential
+    b=EW_parameters['b ref (V/dec)']*EW_parameters['T (K)']/EW_parameters['Tref (K)']
+    jo=10**(-EW_parameters['a (V)']/b)*10000 #A/m^2
+    n_act_anode=b*math.log10(J/jo)
+
+    #Calculating ohmic overpotential
+    conc_Na_ion_anode = 2*inputs.M_NaHSO4 # M
+    conc_SO4_ion_anode = inputs.M_NaHSO4+inputs.M_Na2SO4
+    #ionic conductivity
+    sigma_SO4_ion_anode=conc_SO4_ion_anode*1000*D_SO4_ion*constants.Z_SO4_ION**2*F**2/R/T #S/m
+    sigma_Na_ion_anode=conc_Na_ion_anode*1000*D_Na_ion*constants.Z_Na_ION**2*F**2/R/T #S/m
+    sigma_total_anode=sigma_SO4_ion_anode+sigma_Na_ion_anode
+    n_ohmic_anode = 1/sigma_total_anode*EW_parameters['electrode chamber width (m)']*J
+
+    #Calculating concentration overpotential
+
+    # ---Overall cell voltage---
+    cell_V = -1*(Erev-(n_act_anode+n_act_cathode)-(n_ohmic_anode+n_ohmic_cathode)) #V
+    print('EW voltage',cell_V)
+
+    # Energy requirements
     P_EW = cell_V*A*J/EW_efficiency/1000 #kW
     t_1g_Fe = 1 / Compound('Fe').molar_mass()*constants.Z_Fe2_ION*constants.F/(J*A)
     E_1g_Fe = P_EW * t_1g_Fe  #kJ/g Fe
@@ -130,7 +177,7 @@ def ew_energy_balance(conc_Fe_dissolution,conc_SO4_dissolution,conc_Na_dissoluti
     cathodes = annual_Fe_requirement/annual_Fe_production
 
     # Heat recovery from electrowinning cells
-    overpotential_EW = -1 * n_ohmic_EW + ohmic_overpotential_H2O  # V
+    overpotential_EW = -1*n_ohmic_anode+n_ohmic_cathode  # V
     heat_EW = overpotential_EW*J*A*t_1g_Fe * 10 / 3.6  # kWh/tonne Fe
     E_heating_EW = heat_EW*constants.ETA_HEAT_RECOVERY
 

@@ -92,10 +92,17 @@ abg_inputs = {"J (A/m^2)":1000,"ETA (%)":0.9,"electrode active area (m^2)": 0.13
         "reference gasket PTFE weight (kg/kg H2)":0.0000836895769999777,
        "reference end plate carbon steel weight (kg/kg H2)":0.00520661637146106,
        'Anode catalyst loading (g/m2)':1, 'Labor costs (%)':6/393,'Manufacturing costs (%)':1/393,
-       'Overhead costs (%)':196/393, 'Material costs (%)':190/393, 'membrane thickness (m)':0.0001778,'GDL thickness (m)':0.0002}
+       'Overhead costs (%)':196/393, 'Material costs (%)':190/393, 'membrane thickness (m)':0.0001778,'GDL thickness (m)':0.0002,
+       'T (K)':333.15,
+       #number of electrons transferred in reaction
+       'n': 2,
+       #Cathode tafel parameters (Abbas et al. 2017)
+       'bref cathode (V/dec)':0.03,'Tref cathode (K)':298.15,'nref cathode (V)':0.0624,'Jo,ref cathode (A/m2)':8.31,
+        #Anode tafel parameters (Stühmeier et al., 2021)
+       'Tref anode (K)':333.15,'Jo anode (A/m2)':3400,
+       'electrode chamber width (m)':0.05}
 #Sources: cathode, bipolar plate, frame, gasket, and end plate parameters (Krishnan et al., 2024), anode parameters (Battelle, 2016)
 #labor, manufacturing, overhead, and materials cost shares (Krishnan et al., 2023).
-
 abg_cathode = 'Pt/C'
 T_operation_ABG = 333.15 #K, operation temperature
 P_ABG = 2 # bar, pressure in ABG cell
@@ -110,16 +117,32 @@ M_H_A= BASE_CONC  #M, Concentration of H+ in the anode chamber depends on base c
 P_A = 2  # atm, assumption
 S_ANODE = -130.7 #J/K/mol
 M_Na2SO4_A = 1  # M
-W_A_ABG = 0.05  # m
 Ea_A = 29600  # J/mol, activation energy for anode reaction
 
 # -----------------------------
 # EW cell inputs
 # -----------------------------
-ew_inputs = {"J (A/m^2)":1500,"electrode area (m^2)":1.25,"cathodes per cell":60,"anodes per cell":61, "eta":.85,
-            "x2":0.9,"z":2}
-#Source: electrowinning cell capex (Stinn & Allanore, 2020).
-ew_catalyst = 'PbAg'
+ew_inputs = {"J (A/m^2)":1500,
+             "electrode area (m^2)":1.25,
+             "cathodes per cell":60,
+             "anodes per cell":61,
+             "eta":.85,
+             #Stinn & Allanore, 2020
+             "x2":0.9,
+             "z":2,
+             #Wang et al. 2020
+             'Jo (A/m^2)':2.51e-6*10000,
+             'b ref (V/dec)':0.181,
+             'a (V)':1.014,
+             'Tref (K)':308.15,
+             'T (K)':333.15,
+             #standard cell potential Fe2+ --> Fe.
+             'Eo cathode (V)':-0.44,
+             #standard cell potential H2O --> 1/2O2 + 2H+ + 2e- expressed as reduction potential.
+             'Eo anode (V)':1.229,
+             #number of electrons transferred in reaction
+             'n':2,
+             'electrode chamber width (m)':0.015}
 
 # -----------------------------
 # Plant operation

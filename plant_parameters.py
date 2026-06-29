@@ -15,7 +15,7 @@ def filter_parameters(final_composition, mass_fe,capacity):
     Calculates the parameters of the filter.
     """
     parameters = constants.FILTER
-    parameters['volume to process'] = final_composition['H2O'] /mass_fe*capacity/ inputs.t_BATCH_DAYS  # m^3/day
+    parameters['volume to process'] = final_composition['H2O']/mass_fe*capacity/inputs.t_BATCH_DAYS  # m^3/day
     parameters['volume per batch'] = parameters['volume to process']/(24/parameters['time'])  # m^3 per batch
     parameters['drum volume'] = parameters['area']*(constants.FT_M**2)*parameters['drum length'] # m^3
     parameters['number of drums'] = round(parameters['volume per batch']/parameters['drum volume'])*4
@@ -163,13 +163,13 @@ def abg_cell(parameters, input_costs):
                          'overhead ($)': total_material_costs/parameters['Material costs (%)']*parameters['Overhead costs (%)']}
     return parameters, material_costs, total_stack_costs, material_quantities
 
-def ew_cell(parameters,capacity):
+def ew_cell(parameters,capacity,ew_parameters):
     """
     Calculates the cost of the electrowinning cell based on the costs correlation equation proposed by Stinn & Allanore (2020).
     """
     # Determine number of rectifier lines required
     parameters['N'] = 1
-    parameters["alpha2(T)"] = 5634000/(1+math.exp(-0.007813*((constants.T_R_Fe-273.15)-349)))
+    parameters["alpha2(T)"] = 5634000/(1+math.exp(-0.007813*((ew_parameters['T (K)']-273.15)-349)))
     parameters["p (kg/s)"] = capacity*1000/(365*24*60*60)
     parameters["CAPEX ($)"] = parameters["alpha2(T)"]*((parameters["p (kg/s)"]*parameters["z"]*constants.F)/
                         (parameters["J (A/m^2)"]*parameters["electrode area (m^2)"]*

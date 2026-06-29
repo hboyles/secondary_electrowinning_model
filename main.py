@@ -21,7 +21,7 @@ from plant_data import gdf_with_regions
 import plotly.express as px
 
 def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricity_ef,
-              operational_costs,r,eaf_inputs,eaf_results):
+              operational_costs,r,eaf_inputs,eaf_results,ew_cell_inputs,abg_cell_inputs):
     """
     This function runs the DCF and LCA analysis for the SCI production process based on mass and energy balances.
     Parameters:
@@ -170,7 +170,7 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
 
     #ABG cell energy balance
     E_heating_ABG, H2O_ABG, acid_per_t_Fe, ABG_parameters = (
-        energy_balance.abg_energy_balance(acid_concentration,mole_balance_df.loc['Total', 'acid moles'],mole_balance_df.loc['Total', 'base moles'],mass_fe,abg_inputs,capacity))
+        energy_balance.abg_energy_balance(acid_concentration,mole_balance_df.loc['Total', 'acid moles'],mole_balance_df.loc['Total', 'base moles'],mass_fe,abg_cell_inputs,capacity))
 
     #EW cell energy balance
     heat_EW, E_heating_EW, EW_parameters = energy_balance.ew_energy_balance(conc_Fe_dissolution,conc_SO4_dissolution,conc_Na_dissolution,ew_inputs,capacity)
@@ -209,7 +209,7 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
 
     #Cell manufacturing costs
     ABG_parameters, ABG_material_costs, ABG_stack_costs, ABG_material_quantities = plant_parameters.abg_cell(ABG_parameters, material_prices)
-    EW_parameters = plant_parameters.ew_cell(EW_parameters,capacity)
+    EW_parameters = plant_parameters.ew_cell(EW_parameters,capacity,ew_cell_inputs)
 
     #ABG and EW rectifier costs
     rectifier_cost = plant_parameters.rectifier(ABG_parameters, EW_parameters,capacity)
@@ -273,13 +273,12 @@ def eaf_model(inputs,electricity_ef,input_costs,slag_composition,ratio_Fe2_Fe3,r
     scope_2 = LCA.eaf_scope_2(r,electricity_ef,sci_energy,r_1t_LS)
     scope_3 = LCA.eaf_scope_3(r,r_1t_LS,scope_3_sci)
     total_emissions = sum(scope_1.values())+sum(scope_2.values())+sum(scope_3.values())
-    print(scope_2)
-    print(scope_3)
+
     #Computing levelized cost of steel (LCOS)
     capex,opex,LCOS = DCF.eaf_dcf(r,r_1t_LS,input_costs,sci_cost,sci_capacity)
     return total_emissions, LCOS, r, r_1t_LS
 
-def run_model(eaf_inputs, electricity_ef, operational_costs, slag_comp, ratio_Fe2_Fe3,ACID_CONC,BASE_CONC,discount_rate):
+def run_model(eaf_inputs, electricity_ef, operational_costs, slag_comp, ratio_Fe2_Fe3,ACID_CONC,BASE_CONC,discount_rate,ew_cell_inputs,abg_cell_inputs):
     #---Run baseline EAF model---
     #Set baseline inputs from SCI equal to zero
     recovered_inputs_b = {'SCI':0,'MgO':0,'CaO':0}
@@ -292,7 +291,7 @@ def run_model(eaf_inputs, electricity_ef, operational_costs, slag_comp, ratio_Fe
 
     #Run SCI model
     dcf_df, summary_df, capex, energy, scope_3_emissions, scope_2_emissions,recovered_inputs,sci_capacity = sci_model(slag_comp,
-            ACID_CONC, BASE_CONC,electricity_ef,operational_costs,discount_rate, eaf_inputs_b,eaf_results_b)
+            ACID_CONC, BASE_CONC,electricity_ef,operational_costs,discount_rate, eaf_inputs_b,eaf_results_b,ew_cell_inputs,abg_cell_inputs)
     sci_energy = sum(energy.values())
     sci_scope_3 = sum(scope_3_emissions.values())
 
@@ -300,14 +299,14 @@ def run_model(eaf_inputs, electricity_ef, operational_costs, slag_comp, ratio_Fe
     total_emissions, LCOS, eaf_inputs, eaf_results = eaf_model(eaf_inputs, electricity_ef, operational_costs,
                                                                slag_comp, ratio_Fe2_Fe3,recovered_inputs,summary_df,
                                                                sci_capacity,sci_scope_3,sci_energy)
-    return total_emissions_b, LCOS_b,total_emissions, LCOS
+    return total_emissions_b,LCOS_b,eaf_results_b,total_emissions,LCOS,eaf_results
 
 #Intializing function to update inputs to EAF mass balance for each plant in EAF roundup dataset
 def run_row(row):
     # Copy base inputs
     updated_inputs = eaf_inputs.copy()
     updated_slag_comp = slag_composition.copy()
-    ratio_Fe2_Fe3 = Fe2_Fe3_RATIO
+    r=0
 
     # --- Replace with row-specific values ---
     updated_inputs['natural gas input'] = row['NG']
@@ -330,29 +329,57 @@ def run_row(row):
     #Electricity emissions factor
     updated_electricity_ef = eGRID[row['Subregion']]/2205 #converting from lb/MWh to #kgCO2e/kWh
 
-    # --- Run baseline EAF model ---
-    mass_sci = 0
-    sci_costs = {'Electricity Costs': 0, 'Other Variable Costs': 0, 'Maintenance Costs': 0, 'Capital Costs': 0,
-                 'Labor Costs': 0, 'Levelized Cost of Iron': 0}
-    sci_capacity_b = 0
-    total_emissions, LCOS,r, r_1t_LS = eaf_model(updated_inputs, updated_electricity_ef, operational_costs,
-                                                 updated_slag_comp, ratio_Fe2_Fe3,mass_sci,sci_costs,sci_capacity_b)
-
+    # --- Run model ---
+    total_emissions_b, LCOS_b, eaf_results_b, total_emissions, LCOS, eaf_results = run_model(updated_inputs,
+                                    updated_electricity_ef, inputs.operational_costs, updated_slag_comp, Fe2_Fe3_RATIO,
+                                    inputs.ACID_CONC,inputs.BASE_CONC,r,ew_inputs,abg_inputs)
     result = pd.Series({
-        "Emissions": total_emissions*1000,
-        "LCOS": LCOS,
-        "Slag":r_1t_LS['mass slag']})
+        "Baseline emissions": total_emissions_b*1000,
+        "Baseline LCOS": LCOS_b,
+        "Slag":eaf_results_b['mass slag'],
+        "Emissions with SCI":total_emissions*1000,
+        "LCOS with SCI":LCOS})
     return result
-
-'''#running model for Nucor plants
-gdf_with_regions[["Emissions (kg CO2e/t LS)", "LCOS ($/t LS)","Mass slag"]] = gdf_with_regions.apply(run_row, axis=1)
+'''
+#running model for Nucor plants
+gdf_with_regions[["Baseline emissions (kg CO2e/t LS)", "Baseline LCOS ($/t LS)","Mass slag","Emissions with SCI (kg CO2e/t LS)","LCOS with SCI ($/t LS)"]] \
+    = gdf_with_regions.apply(run_row, axis=1)
 
 gdf_with_regions.to_csv('roundup_results.csv', index=False)
 
+df_melted = gdf_with_regions.melt(
+    id_vars="Name",
+    value_vars=["Baseline LCOS ($/t LS)", "LCOS with SCI ($/t LS)"],
+    var_name="Type",
+    value_name="LCOS ($/t LS)"
+)
+
 fig1 = px.bar(
-    gdf_with_regions,
+    df_melted,
     x="Name",
-    y="LCOS ($/t LS)",)
+    y="LCOS ($/t LS)",
+    color="Type",
+    barmode="group",
+    title="Baseline LCOS vs LCOS with SCI by Plant",
+)
 
 fig1.show()
+
+emission_df_melted = gdf_with_regions.melt(
+    id_vars="Name",
+    value_vars=["Baseline emissions (kg CO2e/t LS)", "Emissions with SCI (kg CO2e/t LS)"],
+    var_name="Type",
+    value_name="Emissions (kg CO2e/t LS)"
+)
+
+fig2 = px.bar(
+    emission_df_melted,
+    x="Name",
+    y="Emissions (kg CO2e/t LS)",
+    color="Type",
+    barmode="group",
+    title="Baseline Emissions vs Emissions with SCI by Plant",
+)
+
+fig2.show()
 '''

@@ -83,7 +83,6 @@ Kb = 1.38e-23 #Boltzmann constant
 # -----------------------------
 
 T_ref = 298.15 #K, reference temperature
-c_ref = 1 #M, reference concentration
 
 # -----------------------------
 # Plant design and costs
@@ -174,15 +173,11 @@ EAF = {#$/tonne capacity (Vogtl et al. 2018)
 # -----------------------------
 # ABG Energy Balance Constants
 # -----------------------------
-
 ALPHA_ABG = 0.5 #Transfer coefficient, should be able to get rid of this
-n_ABG = 2 #Number of electrons transferred
-v_OH_ion_ABG = 2 #Stoichiometric coefficient of OH- in the overall ABG cell reaction
-v_H_ion_ABG = 2 #Stoichiometric coefficient of OH- in the overall ABG cell reaction
 ne_ABG = 1 #moles of electrons per mole of product, mole/mole.
 
 #conductivity in Nafion
-K_Na_Nafion = 3.6  # S/m
+K_Na_Nafion = 1.1  # S/m (Volkov et al., 2021)
 K_H_Nafion = 16  # S/m
 
 #Tafel equation coefficients for HER on Pt catalyst. Source:https://www.sciencedirect.com/science/article/pii/S0013468617300397
@@ -199,10 +194,6 @@ R_Na = 0.102 #ionic radius of Na+, nm. Source:https://chem.libretexts.org/Booksh
 V_H2O = 0.001 #viscosity of water, Pa*s
 D_SO4 = 8.91e-9
 D_H = 9.31e-9
-
-#Ionic charge
-Q_Na = 1
-Q_SO4 = 2
 
 #Cathode parameters
 S_CATHODE = -216.7 #J/K/mol
@@ -224,6 +215,7 @@ activity_H2O = 1 #M
 Z_Fe2_ION = 2
 Z_SO4_ION = 2
 Z_Na_ION = 1
+Z_H_ion = 1
 
 #Standard cell potential. Source: https://chem.libretexts.org/Bookshelves/Introductory_Chemistry/Introductory_Chemistry_(CK-12)/23%3A_Electrochemistry/23.06%3A_Calculating_Standard_Cell_Potentials
 E_0_Fe2_Fe = -0.44 #standard cell potential Fe2+ --> Fe, V.
@@ -233,22 +225,9 @@ E_0_H2O = -1.23 #standard cell potential H2O --> 1/2O2 + 2H+ + 2e-, V.
 D_Fe2_ION = 3.28e-8
 D_Na_EW = 2.25e-8
 
-#Iron half reaction
-Ea_Fe = 85000 #Activation energy for iron half reaction, J/mol.
-T_R_Fe = 333.15  #Reaction temperature for iron half reaction, K.
-
 #Water half reaction
 T_R_H2O = 333.15  #Reaction temperature for H2O half reaction, K.
 V_R_Fe = 1  #Volume of solution in iron half reaction, L.
-
-#Catalyst
-#Iridium-oxide
-E_SCE = 1.5 #Standard potential for saturated calomel electrode (SCE), V. Source:https://www.sciencedirect.com/science/article/abs/pii/S0360319903002465
-E_0_SCE = 0.244 #V. Source: https://chem.libretexts.org/Bookshelves/Analytical_Chemistry/Instrumental_Analysis_(LibreTexts)/23%3A_Potentiometry/23.01%3A_Reference_Electrodes
-OER_SCE = -E_0_H2O-E_0_SCE
-#Lead-silver. Source: https://www.sciencedirect.com/science/article/abs/pii/S1003632619651484
-a_Pb_Ag = 1.791 #Tafel constant
-b_Pb_Ag = 0.325 #Tafel constant
 
 #heat recovery
 ETA_HEAT_RECOVERY = 0.35 #heat recovery efficiency
@@ -313,7 +292,33 @@ EMISSIONS_FACTORS = {'Nafion':138/0.144,
 #FRP (Uddin et al., 2026), PP(An et al., 2022).
 
 #EPA eGRID Subregion Total Output Emission Rates (lb CO2e/MWh) https://www.epa.gov/egrid/summary-data
-eGRID = {'SRTV':903.306,'SRVC':596.326,'SRMV':741.741,'SRSO':846.007}
+eGRID = {'SRTV':903.306,
+         'SRVC':596.326,
+         'SRMV':741.741,
+         'SRSO':846.007,
+         'AKGD':905.109,
+         'AKMS':522.400,
+         'AZNM':706.189,
+         'CAMX':429.983,
+         'ERCT':736.629,
+         'FRCC':784.785,
+         'HIMS':1133.294,
+         'HIOA':1498.947,
+         'MROE':1404.963,
+         'MROW':926.552,
+         'NEWE':543.178,
+         'NWPP':635.267,
+         'NYCW':865.744,
+         'NYLI':1189.333,
+         'NYUP':242.776,
+         'PRMS':1548.530,
+         'RFCE':599.170,
+         'RFCM':975.978,
+         'RFCW':916.054,
+         'RMPA':1042.539,
+         'SPNO':867.740,
+         'SPSO':875.567,
+         'SRMW':1248.582}
 
 # -----------------------------
 # Material properties
@@ -352,15 +357,16 @@ pct_C_LS_default = 0.001 # Default assumption for percent of carbon in liquid st
 # -----------------------------
 
 #Standard entropies for compounds
-S0_H2 = 69.9 #J/K/mol
-H2_entropy = 130.7 #J/K/mol
-O2_entropy = 205.1 #J/K/mol
-Ferrous_entropy = -137.7 #J/K/mol
-Fe_entropy = 27.3 #J/K/mol
-S0_OH_ion = -10.8 #J/K/mol
-S0_H_ion = 0 #J/K/mol
+So_H2O = 69.9 #J/K/mol
+So_H2 = 130.7 #J/K/mol
+So_O2 = 205.1 #J/K/mol
+So_Fe_2ion = -137.7 #J/K/mol
+So_Fe = 27.3 #J/K/mol
+So_OH_ion = -10.8 #J/K/mol
+So_H_ion = 0 #J/K/mol
 
-#standard entropy of reactions
-S_Fe_EW = 165 #Entropy of iron half reaction in the EW cell, J/K/mol.
-S_H2O_EW = 32.65 #Entropy of water half reaction in the EW cell, J/K/mol.
-
+mu_h2o=0.0004666 #Dynamic viscosity of water at 333.15K, Pa.s (Kestin et al., 1978)
+r_s_Fe_2ion = 3.44 #Stokes radius of Fe2+, A (Nightingale, 1959)
+r_s_Na_ion = 1.84 #Stokes radius of Na+, A (Volkov et al., 2020)
+r_s_SO4_2ion = 2.3 #Stokes radius of (SO4)2-, A (Nightingale, 1959)
+r_s_H_ion = 0.28 #Stokes radius of H+, A (Nightingale, 1959)
