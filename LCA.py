@@ -69,10 +69,10 @@ def eaf_scope_2(r,emissions_factor,sci_energy,r_1tls):
 
 def eaf_scope_3(r,r_1tls,scope_3_sci):
     ef = EMISSIONS_FACTORS
-    e = {'oxygen': ef['oxygen'] * r_1tls['Nm3 O2'],
+    e = {'oxygen': ef['oxygen'] * r['oxygen injection'],
          'electrodes': ef['electrodes'] * r['electrode mass'],
-         'pig iron': ef['pig iron'] * r_1tls['mass pig iron'] / 1000,
-         'burnt doloma': ef['burnt doloma'] * r_1tls["Mass doloma"] / 1000,
-         'burnt lime': ef['burnt lime'] * r_1tls["Mass lime"] / 1000,
+         'pig iron': ef['pig iron'] * r_1tls['mass pig iron']/1000,
+         'burnt doloma': ef['burnt doloma'] * r_1tls["Mass doloma"]/1000,
+         'burnt lime': ef['burnt lime'] * r_1tls["Mass lime"]/1000,
          'sci':r_1tls["mass SCI"]/1000*scope_3_sci}
     return e

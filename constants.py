@@ -88,7 +88,7 @@ T_ref = 298.15 #K, reference temperature
 # Plant design and costs
 # -----------------------------
 
-CEPCI = {'2023':880.6,'2021':708.8,'2019':607.5,'2018':603.1,'2017':567.5,'2016':541.7,'2013':567, 'Jan 2007':509.7, '1995':381.1}
+CEPCI = {'2023':880.6,'2022':816,'2021':708.8,'2019':607.5,'2018':603.1,'2017':567.5,'2016':541.7,'2013':567, 'Jan 2007':509.7, '1995':381.1}
 #update CEPCI I just replaced it to match the excel model so I can check my results
 
 LIFETIME = 60 #years
@@ -132,10 +132,16 @@ DISSOLUTION_TANK = {'time':0.5,'% excess': 0.2,'height':4,'A':53000,'B':28000,'n
 
 THICKENER = {'settling time':1,'% excess':0.2,'diameter':5,'height':5,'A':3810, 'n':0.58}
 
-BALL_MILL = {'steel weight':31200*LBS_T,'A':64640, 'n':0.69}
+BALL_MILL = {'steel weight':31200*LBS_T,
+             #(Seider et al., 2017) Table 16.32: Rotary-drum vacuum
+             'A':64640,
+             'n':0.69,
+             #(Venkateswaran et al., 2007)
+             'Wi':27,
+             'P':500,
+             #(Menad et al., 2021)
+             'F':7075}
 #Source: https://www.911metallurgist.com/blog/ball-mill/
-#Source for cost calculations: Seider, Warren D. Lewin, Daniel R. Seader, J. D. Widagdo, Soemantri Gani, Rafiqul Ng, Ka Ming.(2017). Product and Process Design Principles-Synthesis, Analysis, and Evaluation (4th Edition). John Wiley & Sons.
-#https://app.knovel.com/hotlink/toc/id:kpPPDPSAE1/product-process-design/product-process-design. Table 16.32: Rotary-drum vacuum
 
 DRYER = {'batch time':1.5,'capacity':0.991,'cost':180000,'steel weight':3.86}
 #Source: Perry handbook (stainless steel MOC for rotary vacuum dryer)
@@ -156,11 +162,18 @@ EW_CELL = {'IrO2 catalyst anode cost':72100,'PbAg catalyst anode cost':416.67,'A
 #Anion exchange membrane (AEM) cost: https://www.fuelcellstore.com/anion-exchange-membrane/fumasep-fas-pet-75?ovs=49&path=292
 #Cathode electrode: https://www.sciencedirect.com/science/article/pii/S0360319924047542#:~:text=For%20a%20long%20time%2C%20cathode%20materials%2C%20including,is%20cost%2Deffective%20($40%20for%201%20m2)%20compared
 
-FURNACE = {'time':350*24, 'A': 68500, 'B': 93000, 'n': 0.8}
-#Source: https://www.sciencedirect.com/book/monograph/9780081025994/chemical-engineering-design
+FURNACE = {'time':350*24,
+           #(Sinnott & Towler, 2020)
+           'A': 68500,
+           'B': 93000,
+           'n': 0.8,
+           'efficiency':0.9}
 
-ION_EXCHANGE_PLANT={'volume per plant':50,'A': 12000, 'B': 5400, 'n': 0.75}
-#Sources: https://www.sciencedirect.com/book/monograph/9780081025994/chemical-engineering-design
+ION_EXCHANGE_PLANT={'volume per plant':50,
+                    #(Sinnott & Towler, 2020)
+                    'A': 12000,
+                    'B': 5400,
+                    'n': 0.75}
 
 RECTIFIER = {'alpha3':750000,'x3':0.15,'x4':0.5}
 #Source: Stinn & Allannore (2020)
@@ -233,13 +246,6 @@ V_R_Fe = 1  #Volume of solution in iron half reaction, L.
 ETA_HEAT_RECOVERY = 0.35 #heat recovery efficiency
 
 # -----------------------------
-# Grinding
-# -----------------------------
-D_i_SLAG = 10000 #microns. Source: https://www.mdpi.com/2075-4701/10/10/1347
-D_f_SLAG = 500 #microns
-W_i_GRINDING = 14.26 #source:https://www.sciencedirect.com/science/article/abs/pii/0301751689900550
-
-# -----------------------------
 # Dryer
 # -----------------------------
 P_DRYER = 3.73 #Power required for dryer, kW. Source: https://www.accessengineeringlibrary.com/content/book/9780071834087 (rotary vacuum dryers)
@@ -251,7 +257,8 @@ P_DRYER = 3.73 #Power required for dryer, kW. Source: https://www.accessengineer
 dH_MgO = 729.8 #Enthalpy of reaction, kJ/mol.
 dHC_MgO = -631.4 #Condensation heat of MgO, kJ/mol.
 dH_MgO = dH_MgO+dHC_MgO #Enthalpy change for MgO reaction, kJ/mol.
-#Heat required for CaO reaction. Source: https://www.sciencedirect.com/science/article/pii/S0009250920307594, table 3 and equation 5.
+
+#Heat required for CaO reaction. Source: (Gupta et al., 2021)
 T_CaOH2 = 673.15  #Temperature for Ca(OH)2 dehydration, K.
 dH_CaO = (104.4-50.78 *T_CaOH2/1000+94.41/2 *T_CaOH2 ** 2 / 1000 ** 2 - 116.33 / 3 *T_CaOH2 ** 3 / 1000 ** 3 + 47.9 / 4*
           T_CaOH2 ** 4 /1000 ** 4 - 1.77 * 1000 /T_CaOH2 + 126.99 - 109.17)  #Enthalpy change for CaO reaction, kJ/mol.

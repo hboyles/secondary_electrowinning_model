@@ -291,8 +291,9 @@ def run_model(eaf_inputs, electricity_ef, operational_costs, slag_comp, ratio_Fe
 
     #Run SCI model
     dcf_df, summary_df, capex, energy, scope_3_emissions, scope_2_emissions,recovered_inputs,sci_capacity = sci_model(slag_comp,
-            ACID_CONC, BASE_CONC,electricity_ef,operational_costs,discount_rate, eaf_inputs_b,eaf_results_b,ew_cell_inputs,abg_cell_inputs)
-    sci_energy = sum(energy.values())
+            ACID_CONC, BASE_CONC,0,operational_costs,discount_rate, eaf_inputs_b,eaf_results_b,ew_cell_inputs,abg_cell_inputs)
+    #sci_energy = sum(energy.values())
+    sci_energy = 0
     sci_scope_3 = sum(scope_3_emissions.values())
 
     #Re-run EAF model with SCI as an input
@@ -313,6 +314,7 @@ def run_row(row):
     #Alternative iron sources. Assuming for now that all Alt_iron is pig iron
     updated_inputs['pig iron fraction'] = row['Alt_Iron']/100
     updated_inputs['total energy consumption'] = row['Power']
+    updated_inputs['oxygen injection'] = row['Oxygen']
 
     #Slag composition
     updated_slag_comp['MgO'] = row['% MgO']
@@ -340,12 +342,12 @@ def run_row(row):
         "Emissions with SCI":total_emissions*1000,
         "LCOS with SCI":LCOS})
     return result
-'''
+
 #running model for Nucor plants
 gdf_with_regions[["Baseline emissions (kg CO2e/t LS)", "Baseline LCOS ($/t LS)","Mass slag","Emissions with SCI (kg CO2e/t LS)","LCOS with SCI ($/t LS)"]] \
     = gdf_with_regions.apply(run_row, axis=1)
 
-gdf_with_regions.to_csv('roundup_results.csv', index=False)
+gdf_with_regions.to_excel('roundup_results.xlsx', index=False)
 
 df_melted = gdf_with_regions.melt(
     id_vars="Name",
@@ -382,4 +384,3 @@ fig2 = px.bar(
 )
 
 fig2.show()
-'''

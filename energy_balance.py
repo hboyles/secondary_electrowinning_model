@@ -165,7 +165,6 @@ def ew_energy_balance(conc_Fe_dissolution,conc_SO4_dissolution,conc_Na_dissoluti
 
     # ---Overall cell voltage---
     cell_V = -1*(Erev-(n_act_anode+n_act_cathode)-(n_ohmic_anode+n_ohmic_cathode)) #V
-    print('EW voltage',cell_V)
 
     # Energy requirements
     P_EW = cell_V*A*J/EW_efficiency/1000 #kW
@@ -195,7 +194,8 @@ def grinding_energy(mass_fe_electroplating):
     """
     Calculates energy required for grinding of slag.
     """
-    E_grinding = constants.W_i_GRINDING*10*(1/constants.D_f_SLAG**0.5-1/constants.D_i_SLAG**0.5)/mass_fe_electroplating #kWh/t Fe
+    parameters = constants.BALL_MILL
+    E_grinding = parameters['Wi']*10*(1/parameters['P']**0.5-1/parameters['F']**0.5)/mass_fe_electroplating #kWh/t Fe
     return E_grinding/1000
 
 def filter_energy(parameters,capacity):
@@ -210,10 +210,11 @@ def furnace_energy(mass_CaO,mass_MgO,mass_fe_electroplating):
     """
     Calculates energy required for CaO and MgO furnace.
     """
+    n=constants.FURNACE['efficiency']
     moles_CaO = mass_CaO/ Compound('CaO').molar_mass() / mass_fe_electroplating
     moles_MgO = mass_MgO / Compound('MgO').molar_mass() / mass_fe_electroplating
-    E_CaO_furnace = constants.dH_CaO * moles_CaO * 1000 / 3.6  # kWh/t Fe
-    E_MgO_furnace = constants.dH_MgO*moles_MgO*1000/3.6  # kWh/t Fe
+    E_CaO_furnace = (constants.dH_CaO*moles_CaO*1000/3.6)/n # kWh/t Fe
+    E_MgO_furnace = (constants.dH_MgO*moles_MgO*1000/3.6)/n  # kWh/t Fe
     return E_CaO_furnace,E_MgO_furnace,(E_CaO_furnace+E_MgO_furnace)/1000
 
 def dryer_energy(capacity):

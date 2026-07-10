@@ -62,7 +62,7 @@ def eaf_dcf(r,r_1tls,inputs,sci_costs,sci_capacity):
     capex = eaf_capex+sci_capex
 
     #Calculate operational costs for EAF steel production per tonne LS
-    opex = {'oxygen':r_1tls['Nm3 O2']*inputs['Oxygen'],
+    opex = {'oxygen':r['oxygen injection']*inputs['Oxygen'],
           'electricity':r['total energy consumption']/1000*inputs['Electricity'],
           'natural gas':r['natural gas input']*inputs['Natural gas'],
           'electrodes':r['electrode mass']*inputs['Electrodes'],

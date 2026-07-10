@@ -27,16 +27,16 @@ operational_costs = {'Slag':0,
                      'Natural gas':3.52,
                      #$/tonne (https://www.frcglobal.com/blog/the-costs-of-producing-steel-with-electric-arc-furnaces)
                      'Electrodes':3.67*1000*CEPCI['2023']/CEPCI['2021'],
-                     #$/tonne (https://www.spglobal.com/energy/en/news-research/latest-news/metals/041625-us-pig-iron-imports-slip-to-multi-year-low-in-february-amid-price-rebound)
-                     'Pig iron':448,
+                     #$/tonne (decarbSTEEL)
+                     'Pig iron':349.51*CEPCI['2023']/CEPCI['2022'],
                      #$/tonne https://www.sciencedirect.com/science/article/pii/S0360319913015462
                      'Scrap steel':258.4*CEPCI['2023']/CEPCI['2013'],
                      #$/tonne https://www.sciencedirect.com/science/article/pii/S0360319913015462
                      'Coal':105*CEPCI['2023']/CEPCI['2013'],
                      #$/tonne
-                     'Burnt doloma':150,
+                     'Burnt doloma':150*CEPCI['2023']/CEPCI['2022'],
                      #$/tonne
-                     'Burnt lime':120}
+                     'Burnt lime':120*CEPCI['2023']/CEPCI['2022']}
 
 material_prices = {'Nafion ($/m2)':763.3*CEPCI['2023']/CEPCI['2019'],'Platinum ($/g)':69,'Nickel ($/kg)':18.95, 'Carbon steel ($/kg)':1.18,
                 'Carbon paper ($/m2)':59.92*CEPCI['2023']/CEPCI['2016'],'PTFE ($/kg)':14.67*CEPCI['2023']/CEPCI['2021']}
