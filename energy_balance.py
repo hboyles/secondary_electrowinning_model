@@ -35,9 +35,8 @@ def abg_energy_balance(target_concentration,acid_required,base_required,mass_fe_
 
     #---Cathode half cell overpotential calculations---
     #Using the Tafel simplification of the Butler-Volmer equation to calculate the activation overpotential at the cathode.
-    b = ABG_parameters['bref cathode (V/dec)']*ABG_parameters['T (K)']/ABG_parameters['Tref cathode (K)']
-    a=-b*math.log10(ABG_parameters['Jo,ref cathode (A/m2)'])
-    jo = 10**(-a/b)
+    b = ABG_parameters['bref cathode (V/dec)']
+    jo = ABG_parameters['Jo,ref cathode (A/m2)']
     n_act_cathode = b*math.log10(J/jo) #V
 
     #Cathode ohmic overpotential
@@ -146,10 +145,18 @@ def ew_energy_balance(conc_Fe_dissolution,conc_SO4_dissolution,conc_Na_dissoluti
     sigma_total_cathode=sigma_Fe_2ion_cathode+sigma_SO4_ion_cathode+sigma_Na_ion_cathode
     n_ohmic_cathode = 1/sigma_total_cathode*EW_parameters['electrode chamber width (m)']*J
 
+    # Calculating concentration overpotential
+    dh=2*EW_parameters['electrode chamber width (m)'] #characteristic length for parallel plates with width much smaller than depth
+    Re=(EW_parameters['flow velocity (m/s)']*dh*constants.H2O_DENSITY_333)/mu_h2o #Reynolds number
+    Sc=mu_h2o/(constants.H2O_DENSITY_333*D_Fe_2ion) #Schmidt number
+    Sh_avg=1.8488*(Re*Sc*(dh/EW_parameters["electrode height (m)"]))**0.333 #Sherwood number
+    km=Sh_avg*D_Fe_2ion/dh
+    i_lim=EW_parameters['n']*F*km*conc_Fe_dissolution
+
     #---Anode half cell overpotential calculations---
     #Calculating activation overpotential
-    b=EW_parameters['b ref (V/dec)']*EW_parameters['T (K)']/EW_parameters['Tref (K)']
-    jo=10**(-EW_parameters['a (V)']/b)*10000 #A/m^2
+    b=EW_parameters['b ref (V/dec)']
+    jo=EW_parameters['Jo (A/m^2)'] #A/m^2
     n_act_anode=b*math.log10(J/jo)
 
     #Calculating ohmic overpotential
@@ -160,8 +167,6 @@ def ew_energy_balance(conc_Fe_dissolution,conc_SO4_dissolution,conc_Na_dissoluti
     sigma_Na_ion_anode=conc_Na_ion_anode*1000*D_Na_ion*constants.Z_Na_ION**2*F**2/R/T #S/m
     sigma_total_anode=sigma_SO4_ion_anode+sigma_Na_ion_anode
     n_ohmic_anode = 1/sigma_total_anode*EW_parameters['electrode chamber width (m)']*J
-
-    #Calculating concentration overpotential
 
     # ---Overall cell voltage---
     cell_V = -1*(Erev-(n_act_anode+n_act_cathode)-(n_ohmic_anode+n_ohmic_cathode)) #V

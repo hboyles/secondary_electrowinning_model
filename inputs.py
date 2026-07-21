@@ -124,6 +124,7 @@ Ea_A = 29600  # J/mol, activation energy for anode reaction
 # -----------------------------
 ew_inputs = {"J (A/m^2)":1500,
              "electrode area (m^2)":1.25,
+             "electrode height (m)":1.25,
              "cathodes per cell":60,
              "anodes per cell":61,
              "eta":.85,
@@ -131,8 +132,8 @@ ew_inputs = {"J (A/m^2)":1500,
              "x2":0.9,
              "z":2,
              #Wang et al. 2020
-             'Jo (A/m^2)':2.51e-6*10000,
-             'b ref (V/dec)':0.181,
+             'Jo (A/m^2)':2.62e-6*10000,
+             'b ref (V/dec)':0.182,
              'a (V)':1.014,
              'Tref (K)':308.15,
              'T (K)':333.15,
@@ -142,7 +143,8 @@ ew_inputs = {"J (A/m^2)":1500,
              'Eo anode (V)':1.229,
              #number of electrons transferred in reaction
              'n':2,
-             'electrode chamber width (m)':0.015}
+             'electrode chamber width (m)':0.015,
+             'flow velocity (m/s)':0.25}
 
 # -----------------------------
 # Plant operation
