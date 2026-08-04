@@ -5,10 +5,12 @@ This module calculates the parameters of the plant.
 """
 
 import constants
-from constants import CEPCI, LABOR
+from constants import CEPCI, LABOR, F_HAND
 import inputs
 import math
 from chemlib import Compound
+import matplotlib.pyplot as plt
+import numpy as np
 
 def filter_parameters(final_composition, mass_fe,capacity):
     """
@@ -22,7 +24,7 @@ def filter_parameters(final_composition, mass_fe,capacity):
     parameters['steel volume'] = math.pi*parameters['drum diameter']*parameters['drum length']*parameters['drum thickness']*parameters['number of drums']  # m^3
     parameters['drum per cost'] = (math.exp(parameters['a']-parameters['b']*math.log(parameters['area'])+parameters['c']*
                                             math.log(parameters['area'])**2))/CEPCI['2013']*CEPCI['2023'] #$/drum
-    cost = parameters['drum per cost']*parameters['number of drums']/capacity
+    cost = parameters['drum per cost']*parameters['number of drums']/capacity*F_HAND['misc equipment']
     return cost, parameters
 
 def leaching_tank(mass_fe_electroplating,vol_acid,capacity):
@@ -48,24 +50,49 @@ def leaching_tank(mass_fe_electroplating,vol_acid,capacity):
     parameters['FRP volume, m^3'] = parameters['surface area, m^2'] * parameters['FRP thickness, mm']/1000*parameters['number of tanks']
     parameters['PP volume, m^3'] = parameters['surface area, m^2'] * parameters['PP thickness, mm']/1000*parameters['number of tanks']
     parameters['cost per tank, $'] = parameters['agitator, jacket, etc cost, $']+parameters['FRP cost, $/tank']+parameters['PP cost $/tank']
-    cost = parameters['cost per tank, $']*parameters['number of tanks']/capacity/CEPCI['2013']*CEPCI['2023'] # $/tFe
+    cost = parameters['cost per tank, $']*parameters['number of tanks']/capacity/CEPCI['2013']*CEPCI['2023']*F_HAND['misc equipment'] # $/tFe
     return cost, parameters
 
-def precipitation_tank(final_leachate,mass_fe_electroplating, FRP_tank_cost,capacity):
+def leaching_parameters(mass_fe_electroplating,vol_acid,capacity):
+    slag_to_process =capacity/ mass_fe_electroplating
+    parameters = constants.LEACHING_TANK
+    parameters['number of batches'] = inputs.t_BATCH_DAYS*24/parameters['batch time, hr']
+    parameters['slag per batch, tonnes'] = slag_to_process / parameters['number of batches']
+    parameters['volume in tank, m^3/t slag'] = 1/constants.SLAG_DENSITY*1000+vol_acid
+    parameters['volume per batch, m^3'] = parameters['slag per batch, tonnes']*parameters['volume in tank, m^3/t slag']
+    cost = parameters['cost $/m3']*parameters['volume per batch, m^3']/capacity/CEPCI['2012']*CEPCI['2023'] # $/tFe
+    return cost, parameters
+
+def precipitation_tank(final_leachate,mass_fe_electroplating,capacity):
     """
     Calculates the parameters of the precipitation tank based on the same assumptions for FRP tanks as the leaching tank calculations.
     """
     parameters = constants.PRECIPITATION_TANK
+    parameters['diameter, m'] = ((parameters['volume, m^3'] / parameters['height, m'] / math.pi) ** 0.5) * 2
+    parameters['surface area, m^2'] = math.pi * parameters['diameter, m'] * parameters['height, m'] + 2 * math.pi * (
+                parameters['diameter, m'] / 2) ** 2
+    parameters['steel autoclave cost, $'] = parameters['A autoclave'] * (parameters['volume, m^3'] * constants.M3_G) ** \
+                                            parameters['n autoclave']
+    parameters['steel storage vessel cost, $'] = parameters['A vessel'] * (
+                parameters['volume, m^3'] * constants.M3_G) ** parameters['n vessel']
+    parameters['agitator, jacket, etc cost, $'] = parameters['steel autoclave cost, $'] - parameters[
+        'steel storage vessel cost, $']
+    parameters['FRP cost, $/tank'] = parameters['steel storage vessel cost, $'] / parameters['CST costs, $/m^2'] * \
+                                     parameters['FRP cost, $/m^2']
+    # FRP cost based on price ratio of carbon steel and FRP
+    parameters['PP cost $/tank'] = parameters['PP cost, $/m^2'] * parameters['surface area, m^2']
+    parameters['cost per tank, $'] = parameters['agitator, jacket, etc cost, $'] + parameters['FRP cost, $/tank'] + \
+                                     parameters['PP cost $/tank']
     parameters['volume to process, m^3'] = final_leachate['H2O']/mass_fe_electroplating*capacity/300  # m^3/day
     parameters['daily batches'] = 24 / parameters['reaction time, hr']
     parameters['volume per batch, m^3'] = parameters['volume to process, m^3']/parameters['daily batches']*(1+parameters['% excess'])  # m^3/batch
     parameters['number of tanks'] = 4 * math.ceil(parameters['volume per batch, m^3']/parameters['volume, m^3'])
-    parameters['cost per tank, $'] = FRP_tank_cost
+    parameters['cost per tank, $'] = parameters['cost per tank, $']
     parameters['diameter, m'] = ((parameters['volume, m^3'] / parameters['height, m'] / math.pi) ** 0.5) * 2
     parameters['surface area, m^2']=math.pi*parameters['diameter, m']*parameters['height, m']+2*math.pi*(parameters['diameter, m']/2)**2
     parameters['FRP volume, m^3'] = parameters['surface area, m^2'] * parameters['FRP thickness, mm']/1000*parameters['number of tanks']
     parameters['PP volume, m^3'] = parameters['surface area, m^2'] * parameters['PP thickness, mm']/1000*parameters['number of tanks']
-    cost = parameters['cost per tank, $'] * parameters['number of tanks']/capacity/CEPCI['2013']*CEPCI['2023'] #$/tFe
+    cost = parameters['cost per tank, $'] * parameters['number of tanks']/capacity/CEPCI['2013']*CEPCI['2023']*F_HAND['misc equipment'] #$/tFe
     return cost, parameters
 
 def CaSO4_dissolution_tank_parameters(vol_solution_required,mass_fe_electroplating,capacity):
@@ -81,7 +108,7 @@ def CaSO4_dissolution_tank_parameters(vol_solution_required,mass_fe_electroplati
     parameters['thickness'] = constants.TANK_P*parameters['diameter']/(2*constants.TANK_S*constants.TANK_J-0.6*constants.TANK_P)+1.5/1000
     parameters['steel volume'] = math.pi *parameters['height']*parameters['diameter']*parameters['thickness']  # m^3
     parameters['cost per tank'] = ((parameters['A']+parameters['B']*parameters['volume']**parameters['n'])/
-                                   CEPCI['Jan 2007']*CEPCI['2023'])
+                                   CEPCI['Jan 2007']*CEPCI['2023']*F_HAND['misc equipment'])
     cost = parameters['cost per tank']/capacity
     return cost, parameters
 
@@ -97,7 +124,7 @@ def thickener(vol_solution_required,mass_fe_electroplating,capacity):
     parameters['thickness'] = constants.TANK_P*parameters['diameter']/(2*constants.TANK_S*constants.TANK_J-0.6*constants.TANK_P)+1.5/1000  # m
     parameters['steel volume'] = math.pi*parameters['diameter']*parameters['thickness']*parameters['height']
     cost = ((parameters['A']*(parameters['settling area']**parameters['n'])/capacity)/
-            CEPCI['2013']*CEPCI['2023'])
+            CEPCI['2013']*CEPCI['2023']*F_HAND['misc equipment'])
     return cost, parameters
 
 def ball_mill(mass_fe_electroplating,capacity):
@@ -106,7 +133,7 @@ def ball_mill(mass_fe_electroplating,capacity):
     """
     parameters = constants.BALL_MILL
     parameters['slag'] = 1/mass_fe_electroplating*capacity/inputs.t_OPERATIONAL_DAYS/24
-    cost = parameters['A']*parameters['slag']**parameters['n']/CEPCI['2013']*CEPCI['2023']/capacity
+    cost = parameters['A']*parameters['slag']**parameters['n']/CEPCI['2013']*CEPCI['2023']/capacity*F_HAND['misc equipment']
     return cost, parameters
 
 def dryer(SiO2_in_CaSO4,mass_AlPO4,mass_hydroxide,mass_fe_electroplating,capacity):
@@ -118,50 +145,46 @@ def dryer(SiO2_in_CaSO4,mass_AlPO4,mass_hydroxide,mass_fe_electroplating,capacit
                             + mass_hydroxide['Al(OH)3']/constants.AlOH3_DENSITY+mass_AlPO4/constants.AlPO4_DENSITY
                             +SiO2_in_CaSO4/constants.SiO2_DENSITY)* 1000/mass_fe_electroplating*capacity)  # m^3/year
     vol_per_batch_dryer = parameters['volume of solids']/inputs.t_BATCH_DAYS/24*parameters['batch time']
-    cost = parameters['cost']/CEPCI['1995']*CEPCI['2023']/capacity  # $/t Fe
+    cost = parameters['cost']/CEPCI['1995']*CEPCI['2023']/capacity*F_HAND['misc equipment']  # $/t Fe
     return cost, parameters
 
 def abg_cell(parameters, input_costs):
     """
     Calculates the cost of the ABG cell.
     """
+    #Initializing reference area and power variable
+    power=inputs.stack_power
+    area=inputs.stack_active_area
+
     #Determine number of rectifier lines required
     parameters['N'] = 2
-    parameters['Active area (m^2/kg H2)'] = parameters["reference active area (m^2/stack)"]/parameters["reference production rate (kg H2/stack)"]
-    parameters['cathode carbon steel (kg/m^2)'] = parameters["reference cathode carbon steel weight (kg/kg H2)"]/parameters['Active area (m^2/kg H2)']
-    parameters['cathode nickel (kg/m^2)'] = parameters["reference cathode nickel weight (kg/kg H2)"]/parameters['Active area (m^2/kg H2)']
-    parameters['bipolar plate nickel (kg/m^2)'] = parameters["reference bipolar plate nickel weight (kg/kg H2)"]/parameters['Active area (m^2/kg H2)']
-    parameters['bipolar plate carbon steel (kg/m^2)'] = parameters["reference bipolar plate carbon steel weight (kg/kg H2)"]/parameters['Active area (m^2/kg H2)']
-    parameters['frame carbon steel (kg/m^2)'] = parameters["reference frame carbon steel weight (kg/kg H2)"]/parameters['Active area (m^2/kg H2)']
-    parameters['end plate carbon steel (kg/m^2)'] = parameters["reference end plate carbon steel weight (kg/kg H2)"]/parameters['Active area (m^2/kg H2)']
-    parameters['total nickel (kg/m^2)'] = parameters['cathode nickel (kg/m^2)']+parameters['bipolar plate nickel (kg/m^2)']
-    parameters['PTFE (kg/m^2)'] = parameters["reference gasket PTFE weight (kg/kg H2)"]/parameters['Active area (m^2/kg H2)']
 
-    material_quantities = {'Nafion':{'value':parameters["stack active area (m2)"]*2*parameters['stacks'],'thickness':parameters['membrane thickness (m)'],'unit':'m'},
-                           'Platinum':{'value':parameters['Anode catalyst loading (g/m2)']*parameters["stack active area (m2)"]*parameters['stacks'],'unit':'g'},
-                           'Carbon paper':{'value':parameters["stack active area (m2)"]*parameters['stacks'],'thickness':parameters['GDL thickness (m)'],'unit':'m'},
-                           'Carbon steel':{'value':((parameters['cathode carbon steel (kg/m^2)']+parameters['frame carbon steel (kg/m^2)']
-                                                 +parameters['end plate carbon steel (kg/m^2)']+
-                                                     parameters['bipolar plate carbon steel (kg/m^2)'])*parameters["stack active area (m2)"]*parameters['stacks']),
-                                           'unit':'kg'},
-                           'Nickel':{'value':parameters['stacks']*parameters["stack active area (m2)"]*
-                                               (parameters['cathode nickel (kg/m^2)']+parameters['bipolar plate nickel (kg/m^2)']),
-                                     'unit':'kg'},
-                           'PTFE':{'value':parameters['stacks']*parameters["stack active area (m2)"]*parameters['PTFE (kg/m^2)'],'unit':'kg'}}
+    input_costs["costs without membrane ($/kW)"]=input_costs["Total cost ($/kW)"]-input_costs["Membrane cost ($/kW)"]
 
-    material_costs = {'Nafion':material_quantities['Nafion']['value']*input_costs['Nafion ($/m2)'],
-                            'Platinum':material_quantities['Platinum']['value']*input_costs['Platinum ($/g)'],
-                            'Carbon paper':material_quantities['Carbon paper']['value']*input_costs['Carbon paper ($/m2)'],
-                            'Carbon steel':material_quantities['Carbon steel']['value']*input_costs['Carbon steel ($/kg)'],
-                            'Nickel':material_quantities['Nickel']['value']*input_costs['Nickel ($/kg)'],
-                            'PTFE':material_quantities['PTFE']['value']*input_costs['PTFE ($/kg)']}
+    #Normalize cost by active area
+    input_costs["Costs without membrane ($/m2)"]=input_costs["costs without membrane ($/kW)"]*power/area
+    input_costs["Membrane cost ($/m2)"]=input_costs["Membrane cost ($/kW)"]*power/area
+    input_costs["Production rate (m2/year)"]=input_costs["Production rate (stacks/year)"]*area
 
-    total_material_costs = sum(material_costs.values())
-    total_stack_costs = {'materials ($)':total_material_costs,
-                         'labor ($)':total_material_costs/parameters['Material costs (%)']*parameters['Labor costs (%)'],
-                         'manufacturing ($': total_material_costs/parameters['Material costs (%)']*parameters['Manufacturing costs (%)'],
-                         'overhead ($)': total_material_costs/parameters['Material costs (%)']*parameters['Overhead costs (%)']}
-    return parameters, material_costs, total_stack_costs, material_quantities
+    #calculate learning curve parameters for membrane
+    log_x_data = np.log(input_costs["Production rate (m2/year)"])
+    log_membrane_data = np.log(np.array(input_costs["Membrane cost ($/m2)"]))
+    membrane_coefficients = np.polyfit(log_x_data, log_membrane_data, 1)
+    b_membrane = membrane_coefficients[0]
+    a_membrane = np.exp(membrane_coefficients[1])
+
+    # calculate learning curve parameters for rest of the stack
+    log_stack_data = np.log(np.array(input_costs["Costs without membrane ($/m2)"]))
+    stack_coefficients = np.polyfit(log_x_data, log_stack_data, 1)
+    b_stack = stack_coefficients[0]
+    a_stack = np.exp(stack_coefficients[1])
+
+    #Calculate the cost for the ABG cell
+    abg_active_area = parameters["total active area (m^2)"]
+    capex=a_stack*abg_active_area**b_stack+a_membrane*(abg_active_area*2)**b_membrane #$/m2
+    plant_capex = capex*abg_active_area #$
+    parameters['CAPEX ($)']=plant_capex*F_HAND['misc equipment']
+    return parameters
 
 def ew_cell(parameters,capacity,ew_parameters):
     """
@@ -185,9 +208,9 @@ def furnace(E_MgO_furnace,E_CaO_furnace,capacity):
     P_MgO_furnace = E_MgO_furnace*capacity/parameters['time']/constants.MW_KW  # MW
     P_CaO_furnace = E_CaO_furnace*capacity/parameters['time']/constants.MW_KW  # MW
     MgO_cost = ( (parameters['A'] + parameters['B'] * P_MgO_furnace ** parameters['n']) /
-                CEPCI['Jan 2007']*CEPCI['2023']/capacity)  # $
+                CEPCI['Jan 2007']*CEPCI['2023']/capacity*F_HAND['misc equipment'])  # $/tonne Fe
     CaO_cost = ((parameters['A'] + parameters['B'] * P_CaO_furnace ** parameters['n']) /
-                CEPCI['Jan 2007']*CEPCI['2023']/capacity)  # $
+                CEPCI['Jan 2007']*CEPCI['2023']/capacity*F_HAND['misc equipment'])  # $/tonne Fe
     return MgO_cost+CaO_cost
 
 def ion_exchange(final_leachate,mass_fe_electroplating,capacity):
@@ -199,7 +222,7 @@ def ion_exchange(final_leachate,mass_fe_electroplating,capacity):
                                        constants.T_G*constants.CM3_M3)
     no_ion_exchange_plant = round(parameters['volume to process']/parameters['volume per plant'])
     cost_per_ion_exchange_plant = parameters['A']+parameters['B']*parameters['volume per plant']**parameters['n']
-    cost = cost_per_ion_exchange_plant * no_ion_exchange_plant /CEPCI['Jan 2007']*CEPCI['2023']/capacity
+    cost = cost_per_ion_exchange_plant * no_ion_exchange_plant /CEPCI['Jan 2007']*CEPCI['2023']/capacity*F_HAND['pressure vessel']
     return cost
 
 def rectifier(ABG_parameters, EW_parameters,capacity):

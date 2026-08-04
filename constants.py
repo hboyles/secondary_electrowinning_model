@@ -63,6 +63,7 @@ MW_KW = 1000
 M3_G = 264.172
 FT_M = 0.3048 #meters per foot
 MMbtu_MJ = 1055
+M_m_L3 = 1000 #Molar to moles/litre^3
 
 # -----------------------------
 # Currency conversion factors
@@ -88,8 +89,17 @@ T_ref = 298.15 #K, reference temperature
 # Plant design and costs
 # -----------------------------
 
-CEPCI = {'2023':880.6,'2022':816,'2021':708.8,'2019':607.5,'2018':603.1,'2017':567.5,'2016':541.7,'2013':567, 'Jan 2007':509.7, '1995':381.1}
-#update CEPCI I just replaced it to match the excel model so I can check my results
+CEPCI = {'2023':797.9,
+         '2022':816,
+         '2021':708.8,
+         '2019':607.5,
+         '2018':603.1,
+         '2017':567.5,
+         '2016':541.7,
+         '2013':567,
+         '2012':584.6,
+         'Jan 2007':509.7,
+         '1995':381.1}
 
 LIFETIME = 60 #years
 ELECTRODE_REVAMP = 10 #years
@@ -106,15 +116,19 @@ TANK_J = 0.85
 LABOR = {'operators per position':4.5,'supervisor labor portion of total cost':0.2}
 #Source: operators per position (Turton, 2009), supervisor labor (Ulrich 1984).
 
-LEACHING_TANK = {'batch time, hr': 24, 'volume, m^3': 100, '% excess': 0.2, 'height, m': 6, 'FRP cost, $/m^2':(130+215)/2,
+LEACHING_TANK = {'batch time, hr': 24, 'volume, m^3': 500, '% excess': 0.2, 'height, m': 6, 'FRP cost, $/m^2':(130+215)/2,
                  'PP cost, $/m^2':(53+107)/2,'CST costs, $/m^2':(53+107)/2,'FRP thickness, mm':12.7, 'PP thickness, mm':(3.175+4.763)/2,
-                 'A autoclave':1185,'n autoclave':0.52,'A vessel':265,'n vessel':0.513}
+                 'A autoclave':1185,'n autoclave':0.52,'A vessel':265,'n vessel':0.513,
+                 #Source: Acland et al. 2012
+                 'cost $/m3':800,}
 #Based on Fiberglass reinforced plastic leaching tank assumption
 #Source for FRP and PP assumptions: https://onepetro.org/NACECORR/proceedings-abstract/CORR00/CORR00/NACE-00549/111639
 #Source for Cp equation for autoclave and steel storage vessel:https://www.wiley.com/en-us/Product+and+Process+Design+Principles%3A+Synthesis%2C+Analysis+and+Evaluation%2C+4th+Edition-p-9781119282631
 
 PRECIPITATION_TANK = {'reaction time, hr': 0.5, 'volume, m^3': 100, '% excess': 0.2, 'height, m': 6,
-                      'FRP thickness, mm':12.7, 'PP thickness, mm':(3.175+4.763)/2}
+                      'FRP thickness, mm':12.7, 'PP thickness, mm':(3.175+4.763)/2,'FRP cost, $/m^2':(130+215)/2,
+                      'PP cost, $/m^2':(53+107)/2,'CST costs, $/m^2':(53+107)/2, 'A autoclave':1185,'n autoclave':0.52,
+                      'A vessel':265,'n vessel':0.513}
 #Based on Fiberglass reinforced plastic leaching tank assumption
 #Source for FRP and PP assumptions: https://onepetro.org/NACECORR/proceedings-abstract/CORR00/CORR00/NACE-00549/111639
 #Source for Cp equation for autoclave and steel storage vessel:https://www.wiley.com/en-us/Product+and+Process+Design+Principles%3A+Synthesis%2C+Analysis+and+Evaluation%2C+4th+Edition-p-9781119282631
@@ -378,3 +392,11 @@ r_s_Fe_2ion = 3.44 #Stokes radius of Fe2+, A (Nightingale, 1959)
 r_s_Na_ion = 1.84 #Stokes radius of Na+, A (Volkov et al., 2020)
 r_s_SO4_2ion = 2.3 #Stokes radius of (SO4)2-, A (Nightingale, 1959)
 r_s_H_ion = 0.28 #Stokes radius of H+, A (Nightingale, 1959)
+
+
+# -----------------------------
+# Chemical Engineering Plant Cost Estimation Factors
+# -----------------------------
+
+#Hand installation factor (Sinnot & Towler, 2020)
+F_HAND = {'misc equipment':2.5,'pressure vessel':4,'fired heaters':2,'heat exchangers':3.5}

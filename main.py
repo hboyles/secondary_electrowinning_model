@@ -10,18 +10,16 @@ import energy_balance
 import inputs
 import plant_parameters
 from plant_parameters import CaSO4_dissolution_tank_parameters,thickener,ball_mill,dryer, furnace, precipitation_tank
-from plant_parameters import leaching_tank
+from plant_parameters import leaching_parameters
 import LCA
 import DCF
 import pandas as pd
 from chemlib import Element, Reaction, Compound
 from EAF_mass_energy_balance import eaf_mass_balance, eaf_energy_balance, SCI_plant_capacity
 from constants import eGRID
-from plant_data import gdf_with_regions
-import plotly.express as px
 
 def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricity_ef,
-              operational_costs,r,eaf_inputs,eaf_results,ew_cell_inputs,abg_cell_inputs):
+              operational_costs,r,eaf_inputs,eaf_results,ew_cell_inputs,abg_cell_inputs,capacity=0):
     """
     This function runs the DCF and LCA analysis for the SCI production process based on mass and energy balances.
     Parameters:
@@ -161,9 +159,12 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
     # -----------------------------
     # Plant Sizing
     # -----------------------------
-
-    capacity,recovered_inputs = SCI_plant_capacity(eaf_inputs,eaf_results,mass_fe,mass_MgO,mass_CaO) #mass_sci in kg SCI/ tonne EAF charge
-
+    if capacity==0:
+        #recovered inputs in tonne input/tonne LS
+        capacity,recovered_inputs = SCI_plant_capacity(eaf_inputs,eaf_results,mass_fe,mass_MgO,mass_CaO) #mass_sci in kg SCI/ tonne EAF charge
+    else:
+        #recovered inputs in tonne input/tonne slag
+        recovered_inputs = {'Iron':mass_fe,'Magnesium oxide':mass_MgO,'Calcium oxide':mass_CaO}
     # -----------------------------
     # Energy Balance
     # -----------------------------
@@ -189,9 +190,8 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
     filter_cost, filter_parameters = plant_parameters.filter_parameters(final_composition, mass_fe,capacity)
 
     #leaching and precipitation reactor parameters
-    leaching_tank_cost,leaching_tank_parameters = leaching_tank(mass_fe,vol_acid,capacity)
+    leaching_tank_cost,leaching_tank_parameters = leaching_parameters(mass_fe,vol_acid,capacity)
     precipitation_tank_cost, precipitation_tank_parameters = precipitation_tank(final_composition, mass_fe,
-                                                                                leaching_tank_parameters['cost per tank, $'],
                                                                                 capacity)
 
     #CaSO4 dissolution and thickener reactor parameters
@@ -208,7 +208,7 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
     furnace_cost = furnace(E_MgO_furnace,E_CaO_furnace,capacity)
 
     #Cell manufacturing costs
-    ABG_parameters, ABG_material_costs, ABG_stack_costs, ABG_material_quantities = plant_parameters.abg_cell(ABG_parameters, material_prices)
+    ABG_parameters = plant_parameters.abg_cell(ABG_parameters, inputs.abg_cost_inputs)
     EW_parameters = plant_parameters.ew_cell(EW_parameters,capacity,ew_cell_inputs)
 
     #ABG and EW rectifier costs
@@ -227,7 +227,7 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
                      'Dryers':dryer_cost,
                      'Furnace':furnace_cost,
                      'Ion exchange':plant_parameters.ion_exchange(final_composition,mass_fe,capacity),
-                     'ABG cell':sum(ABG_stack_costs.values())/capacity,
+                     'ABG cell':ABG_parameters["CAPEX ($)"]/capacity,
                      'EW cell':EW_parameters["CAPEX ($)"]/capacity,
                      'Rectifier':rectifier_cost}
 
@@ -243,12 +243,9 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
     #Life cycle GHG emissions
     scope_1_emissions = LCA.scope_1_emissions()
     scope_2_emissions = LCA.scope_2_emissions(energy_required,electricity_ef)
-    scope_3_emissions = LCA.scope_3_emissions(capacity, base_refill,DI_water,filter_parameters,
-                                              CaSO4_dissolution_parameters,thickener_parameters,ball_mill_parameters,
-                                              dryer_parameters, leaching_tank_parameters,precipitation_tank_parameters)
+    scope_3_emissions = LCA.scope_3_emissions(capacity, base_refill,DI_water)
 
     total_scope_3_emissions = sum(scope_3_emissions.values())
-    total_CO2 = total_scope_3_emissions+scope_2_emissions+scope_1_emissions
 
     #DCF
     discounted_cash_flow, results_summary = DCF.dcf(capital_costs,energy_required,mass_fe,base_refill,
@@ -292,15 +289,14 @@ def run_model(eaf_inputs, electricity_ef, operational_costs, slag_comp, ratio_Fe
     #Run SCI model
     dcf_df, summary_df, capex, energy, scope_3_emissions, scope_2_emissions,recovered_inputs,sci_capacity = sci_model(slag_comp,
             ACID_CONC, BASE_CONC,0,operational_costs,discount_rate, eaf_inputs_b,eaf_results_b,ew_cell_inputs,abg_cell_inputs)
-    #sci_energy = sum(energy.values())
-    sci_energy = 0
+    sci_energy = sum(energy.values())
     sci_scope_3 = sum(scope_3_emissions.values())
 
     #Re-run EAF model with SCI as an input
     total_emissions, LCOS, eaf_inputs, eaf_results = eaf_model(eaf_inputs, electricity_ef, operational_costs,
                                                                slag_comp, ratio_Fe2_Fe3,recovered_inputs,summary_df,
                                                                sci_capacity,sci_scope_3,sci_energy)
-    return total_emissions_b,LCOS_b,eaf_results_b,total_emissions,LCOS,eaf_results
+    return total_emissions_b,LCOS_b,eaf_results_b,total_emissions,LCOS,eaf_results,
 
 #Intializing function to update inputs to EAF mass balance for each plant in EAF roundup dataset
 def run_row(row):
@@ -342,45 +338,3 @@ def run_row(row):
         "Emissions with SCI":total_emissions*1000,
         "LCOS with SCI":LCOS})
     return result
-
-#running model for Nucor plants
-gdf_with_regions[["Baseline emissions (kg CO2e/t LS)", "Baseline LCOS ($/t LS)","Mass slag","Emissions with SCI (kg CO2e/t LS)","LCOS with SCI ($/t LS)"]] \
-    = gdf_with_regions.apply(run_row, axis=1)
-
-gdf_with_regions.to_excel('roundup_results.xlsx', index=False)
-
-df_melted = gdf_with_regions.melt(
-    id_vars="Name",
-    value_vars=["Baseline LCOS ($/t LS)", "LCOS with SCI ($/t LS)"],
-    var_name="Type",
-    value_name="LCOS ($/t LS)"
-)
-
-fig1 = px.bar(
-    df_melted,
-    x="Name",
-    y="LCOS ($/t LS)",
-    color="Type",
-    barmode="group",
-    title="Baseline LCOS vs LCOS with SCI by Plant",
-)
-
-fig1.show()
-
-emission_df_melted = gdf_with_regions.melt(
-    id_vars="Name",
-    value_vars=["Baseline emissions (kg CO2e/t LS)", "Emissions with SCI (kg CO2e/t LS)"],
-    var_name="Type",
-    value_name="Emissions (kg CO2e/t LS)"
-)
-
-fig2 = px.bar(
-    emission_df_melted,
-    x="Name",
-    y="Emissions (kg CO2e/t LS)",
-    color="Type",
-    barmode="group",
-    title="Baseline Emissions vs Emissions with SCI by Plant",
-)
-
-fig2.show()

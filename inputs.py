@@ -8,7 +8,7 @@ import pandas as pd
 # -----------------------------
 # DCF
 # -----------------------------
-discount_rate = 0.0 # update to 7% discount rate
+discount_rate = 0.0
 operational_costs = {'Slag':0,
                      #(https://www.chemanalyst.com/Pricing-data/sodium-sulphate-1480)
                      'Salt':216,
@@ -84,15 +84,6 @@ PERCENT_ABG_LOSS = 0.01
 # ABG cell inputs
 # -----------------------------
 abg_inputs = {"J (A/m^2)":1000,"ETA (%)":0.9,"electrode active area (m^2)": 0.133, "electrodes per stack":70,
-       "reference cathode nickel weight (kg/kg H2)":0.000333,"reference cathode carbon steel weight (kg/kg H2)":0.02,
-       "reference production rate (kg H2/stack)":43.59159,"reference active area (m^2/stack)":2.1,
-       "reference bipolar plate carbon steel weight (kg/kg H2)":0.04,
-       "reference bipolar plate nickel weight (kg/kg H2)":0.00146710364528749,
-       "reference frame carbon steel weight (kg/kg H2)":0.0000836895769999777,
-        "reference gasket PTFE weight (kg/kg H2)":0.0000836895769999777,
-       "reference end plate carbon steel weight (kg/kg H2)":0.00520661637146106,
-       'Anode catalyst loading (g/m2)':1, 'Labor costs (%)':6/393,'Manufacturing costs (%)':1/393,
-       'Overhead costs (%)':196/393, 'Material costs (%)':190/393, 'membrane thickness (m)':0.0001778,'GDL thickness (m)':0.0002,
        'T (K)':333.15,
        #number of electrons transferred in reaction
        'n': 2,
@@ -100,9 +91,17 @@ abg_inputs = {"J (A/m^2)":1000,"ETA (%)":0.9,"electrode active area (m^2)": 0.13
        'bref cathode (V/dec)':0.03,'Tref cathode (K)':298.15,'nref cathode (V)':0.0624,'Jo,ref cathode (A/m2)':8.31,
         #Anode tafel parameters (Stühmeier et al., 2021)
        'Tref anode (K)':333.15,'Jo anode (A/m2)':3400,
-       'electrode chamber width (m)':0.05}
-#Sources: cathode, bipolar plate, frame, gasket, and end plate parameters (Krishnan et al., 2024), anode parameters (Battelle, 2016)
-#labor, manufacturing, overhead, and materials cost shares (Krishnan et al., 2023).
+       'electrode chamber width (m)':0.05,
+        'membrane thickness (m)':0.0001778}
+
+#Source: (Pedersen et al., 2023), (James et al., 2018)
+abg_cost_inputs = pd.DataFrame({
+        "Production rate (stacks/year)": [1000,10000,20000,50000,100000,500000],
+        "Membrane cost ($/kW)":[12.62,3.58,2.18,1.53,1.11,0.62],
+        "Total cost ($/kW)":[81.7,40.66,33.23,25.63,21.16,13.81]})
+stack_active_area = 7.03 #m2
+stack_power = 80 #kW
+
 abg_cathode = 'Pt/C'
 T_operation_ABG = 333.15 #K, operation temperature
 P_ABG = 2 # bar, pressure in ABG cell

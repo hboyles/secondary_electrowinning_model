@@ -3,48 +3,23 @@ main.py
 
 This module
 """
-from main import sci_model,eaf_model, run_model
+from main import sci_model,run_row
 from inputs import slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,discount_rate,eaf_inputs
 from inputs import Fe2_Fe3_RATIO, abg_inputs, ew_inputs
 import plotly.express as px
 import pandas as pd
+from plant_data import gdf_with_regions
 
-'''
-#baseline EAF results
-total_emissions,LCOS,eaf_inputs,eaf_results = eaf_model(eaf_inputs, EF_GRID_ELECTRICITY, operational_costs, slag_composition, Fe2_Fe3_RATIO)
-
-#running the SCI model
-dcf_df, summary_df, capex, energy, scope_3_emissions, scope_2_emissions = sci_model(slag_composition, ACID_CONC, BASE_CONC,
-        EF_GRID_ELECTRICITY,operational_costs,discount_rate,eaf_inputs,eaf_results)
-'''
-
-#Running overall model
-total_emissions_b,LCOS_b,eaf_results_b,total_emissions,LCOS,eaf_results=run_model(eaf_inputs, EF_GRID_ELECTRICITY, operational_costs, slag_composition, Fe2_Fe3_RATIO,ACID_CONC,BASE_CONC,discount_rate,ew_inputs,abg_inputs)
-
-'''
-#plotting results
-#writing results to csv
-dcf_df.to_csv('dcf_results.csv', index=False)
-summary_df.to_csv('results_summary.csv', index=False)
-energy_df = pd.DataFrame({'Component': list(energy.keys()),'Energy Required (MWh/tFe)': list(energy.values())})
-energy_df.to_csv('energy use.csv', index=False)
-
-"""#ABG stack costs
-materials_df = pd.DataFrame({'Material':list(ABG_material_costs.keys()),'Cost per Tonne Installed Capacity ($/tFe)':list(ABG_material_costs.values())})
-materials_df['Cost per Tonne Installed Capacity ($/tFe)'] = materials_df['Cost per Tonne Installed Capacity ($/tFe)']/inputs.plant_capacity
-
-fig7 = px.bar(
-    materials_df,
-    x="Material",
-    y="Cost per Tonne Installed Capacity ($/tFe)",
-    color="Material",
-)
-
-fig7.show()"""
+# -----------------------------
+# Baseline results for a 100,000 tonne SCI plant
+# -----------------------------
+(dcf_df, summary_df, capital_costs, energy,scope_3_emissions, scope_2_emissions,
+ recovered_inputs,capacity)=sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
+                                      discount_rate,eaf_inputs,0,ew_inputs,abg_inputs,100000)
 
 #Capital costs
 #Set up capital cost data
-capex_df = pd.DataFrame({'Component': list(capex.keys()),'Cost per Tonne Installed Capacity ($/tFe)': list(capex.values())})
+capex_df = pd.DataFrame({'Component': list(capital_costs.keys()),'Cost per Tonne Installed Capacity ($/tFe)': list(capital_costs.values())})
 capex_df = capex_df.sort_values('Cost per Tonne Installed Capacity ($/tFe)', ascending=True)
 #Plot capital costs
 fig1 = px.bar(capex_df, x='Component', y='Cost per Tonne Installed Capacity ($/tFe)', color='Component',color_discrete_sequence=px.colors.qualitative.Prism,title=' ')
@@ -52,17 +27,7 @@ fig1.update_layout(font_size=16,legend_title=None,legend=dict(orientation="h",x=
 fig1.update_traces(marker_line_color='black', marker_line_width=1.5)
 fig1.update_layout(plot_bgcolor='white', paper_bgcolor='white')
 fig1.update_yaxes(showgrid=True, gridcolor='lightgrey')
-#fig1.show()
-
-#Remove capital costs from electrochemical cells and plot
-capex_df = capex_df.drop([9,10])
-fig2 = px.bar(capex_df, x='Component', y='Cost per Tonne Installed Capacity ($/tFe)', color='Component',color_discrete_sequence=px.colors.qualitative.Prism,title=' ')
-fig2.update_layout(font_size=16)
-fig2.update_layout(font_size=16,legend_title=None,legend=dict(orientation="h",x=0.5,y=-0.2,xanchor="center",yanchor="bottom"))
-fig2.update_traces(marker_line_color='black', marker_line_width=1.5)
-fig2.update_layout(plot_bgcolor='white', paper_bgcolor='white')
-fig2.update_yaxes(showgrid=True, gridcolor='lightgrey')
-#fig2.show()
+fig1.write_image("Figures/baseline/capex.pdf")
 
 #LCOI
 summary_df = summary_df.sort_values('Cost ($/tFe)', ascending=False)
@@ -83,7 +48,7 @@ df_melted = df_plot.melt(
 )
 
 # Stacked bar plot
-fig3 = px.bar(
+fig2 = px.bar(
     df_melted,
     x='Process',
     y='Cost ($/tFe)',
@@ -94,22 +59,49 @@ fig3 = px.bar(
     color_discrete_sequence=px.colors.qualitative.Prism
 )
 
+fig2.update_traces(marker_line_color='black', marker_line_width=1.5)
+fig2.update_layout(plot_bgcolor='white', paper_bgcolor='white')
+fig2.update_yaxes(showgrid=True, gridcolor='lightgrey')
+fig2.write_image("Figures/baseline/lcoi.pdf")
+
+#Energy use
+energy_df = pd.DataFrame({'Component': list(energy.keys()),'Energy Required (MWh/tFe)': list(energy.values())})
+energy_df = energy_df.sort_values('Energy Required (MWh/tFe)', ascending=True)
+energy_df = energy_df.rename(columns={'Component': 'Process step'})
+fig3 = px.bar(energy_df, x='Process step', y='Energy Required (MWh/tFe)', color='Process step',color_discrete_sequence=px.colors.qualitative.Prism,title=' ')
+fig3.update_layout(font_size=16)
 fig3.update_traces(marker_line_color='black', marker_line_width=1.5)
 fig3.update_layout(plot_bgcolor='white', paper_bgcolor='white')
 fig3.update_yaxes(showgrid=True, gridcolor='lightgrey')
+fig3.write_image("Figures/baseline/energy.pdf")
 
-#fig3.show()
-
-#Energy use
-energy_df = energy_df.sort_values('Energy Required (MWh/tFe)', ascending=True)
-energy_df = energy_df.rename(columns={'Component': 'Process step'})
-fig4 = px.bar(energy_df, x='Process step', y='Energy Required (MWh/tFe)', color='Process step',color_discrete_sequence=px.colors.qualitative.Prism,title=' ')
-fig4.update_layout(font_size=16,legend_title=None,legend=dict(orientation="h",x=0.5,y=-0.2,xanchor="center",yanchor="bottom"))
+#co-products
+co_products_df = pd.DataFrame({'Product': list(recovered_inputs.keys()),'Production Rate (tonne/tonne slag)': list(recovered_inputs.values())})
+fig4 = px.bar(co_products_df, x='Product', y='Production Rate (tonne/tonne slag)', color='Product',color_discrete_sequence=px.colors.qualitative.Prism,title=' ')
+fig4.update_layout(font_size=16,showlegend=False)
 fig4.update_traces(marker_line_color='black', marker_line_width=1.5)
 fig4.update_layout(plot_bgcolor='white', paper_bgcolor='white')
 fig4.update_yaxes(showgrid=True, gridcolor='lightgrey')
-#fig4.show()
+fig4.write_image("Figures/baseline/products.pdf")
 
+# -----------------------------
+# Baseline results for adoption at EAF plants
+# -----------------------------
+#running model for Nucor plants
+gdf_with_regions[["Baseline emissions (kg CO2e/t LS)", "Baseline LCOS ($/t LS)","Mass slag","Emissions with SCI (kg CO2e/t LS)","LCOS with SCI ($/t LS)"]] \
+    = gdf_with_regions.apply(run_row, axis=1)
+
+gdf_with_regions.to_excel('roundup_results.xlsx', index=False)
+
+# -----------------------------
+# Scenario analysis
+# -----------------------------
+
+# -----------------------------
+# Sensitivity analysis
+# -----------------------------
+
+'''
 #Emissions sensitivity analysis
 electricity_ef = [0,0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7] #kgCO2e/kWh. range based on 100% renewable electricity vs most emissions intensive EPA region
 emissions = []
