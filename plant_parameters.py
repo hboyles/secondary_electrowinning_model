@@ -53,16 +53,6 @@ def leaching_tank(mass_fe_electroplating,vol_acid,capacity):
     cost = parameters['cost per tank, $']*parameters['number of tanks']/capacity/CEPCI['2013']*CEPCI['2023']*F_HAND['misc equipment'] # $/tFe
     return cost, parameters
 
-def leaching_parameters(mass_fe_electroplating,vol_acid,capacity):
-    slag_to_process =capacity/ mass_fe_electroplating
-    parameters = constants.LEACHING_TANK
-    parameters['number of batches'] = inputs.t_BATCH_DAYS*24/parameters['batch time, hr']
-    parameters['slag per batch, tonnes'] = slag_to_process / parameters['number of batches']
-    parameters['volume in tank, m^3/t slag'] = 1/constants.SLAG_DENSITY*1000+vol_acid
-    parameters['volume per batch, m^3'] = parameters['slag per batch, tonnes']*parameters['volume in tank, m^3/t slag']
-    cost = parameters['cost $/m3']*parameters['volume per batch, m^3']/capacity/CEPCI['2012']*CEPCI['2023'] # $/tFe
-    return cost, parameters
-
 def precipitation_tank(final_leachate,mass_fe_electroplating,capacity):
     """
     Calculates the parameters of the precipitation tank based on the same assumptions for FRP tanks as the leaching tank calculations.

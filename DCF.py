@@ -8,7 +8,8 @@ import constants
 from constants import LABOR
 
 
-def dcf(equipment_costs,energy_required,mass_Fe,base_refill,DI_water,labor_cost,operational_costs,r,capacity):
+def dcf(equipment_costs,energy_required,mass_Fe,base_refill,DI_water,
+        labor_cost,operational_costs,r,capacity,r_cell_maintenance,r_tank_maintenance,cell_lifetime):
     """
     This function....
     """
@@ -24,10 +25,10 @@ def dcf(equipment_costs,energy_required,mass_Fe,base_refill,DI_water,labor_cost,
     discounted_capital_cost = [(capital_cost/lifetime) / (1 + r) ** year for year in years] #$/year
     electricity_cost = [energy*capacity*operational_costs['Electricity'] for year in years]
     other_variable_cost = [slag_cost+base_cost+DI_water_cost for year in years]
-    electrode_maintenance = (equipment_costs['ABG cell']+equipment_costs['EW cell'])*constants.C_ELECTRODE_REVAMP*capacity
-    tank_maintenance = (capital_cost-(equipment_costs['ABG cell']+equipment_costs['EW cell'])*capacity)*constants.C_REACTOR_TANK_REVAMP
-    maintenance = [(electrode_maintenance if year % constants.ELECTRODE_REVAMP == 0 and year!=lifetime else 0) +
-                   (tank_maintenance if year % constants.REACTOR_TANK_REVAMP == 0 and year!=lifetime else 0) for year in years]
+    cell_maintenance = (equipment_costs['ABG cell']+equipment_costs['EW cell'])*r_cell_maintenance*capacity
+    tank_maintenance = (capital_cost-(equipment_costs['ABG cell']+equipment_costs['EW cell'])*capacity)*r_tank_maintenance
+    maintenance = [(cell_maintenance if year % cell_lifetime == 0 and year!=lifetime else 0) +
+                   tank_maintenance for year in years]
     df = pd.DataFrame({#$/year
         "Year": years,
         "Capital Costs, $": discounted_capital_cost,
@@ -48,13 +49,13 @@ def dcf(equipment_costs,energy_required,mass_Fe,base_refill,DI_water,labor_cost,
     #CAPEX is in capital_cost/plant_capacity
     summary_df = pd.DataFrame({'Value':['Electricity Costs','Other Variable Costs','Maintenance Costs','Capital Costs','Labor Costs','Levelized Cost of Iron'],
                                'Cost ($/tFe)':[ECT,VCT,MCT,CPT,LCT,LCOI]})
-    return df, summary_df
+    summary_dict={'Electricity Costs':ECT,'Other Variable Costs':VCT,'Maintenance Costs':MCT,'Capital Costs':CPT,
+                  'Labor Costs':LCT,'Levelized Cost of Iron':LCOI}
+    return df, summary_df,summary_dict
 
 def eaf_dcf(r,r_1tls,inputs,sci_costs,sci_capacity):
-    # Calculate capital costs for EAf steel production
+    # Calculate capital costs for EAF steel production
     # USD/tonne
-
-
     eaf_capex = (constants.EAF['capex']*r['capacity'])/(r['lifetime']*r['capacity'])
     sci_capex = (sci_costs['Capital Costs']*constants.LIFETIME*sci_capacity)/(r['lifetime']*r['capacity'])
     capex = eaf_capex+sci_capex

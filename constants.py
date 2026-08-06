@@ -78,6 +78,7 @@ eu_usd_2018 = 1.180185
 F = 96485 #Faraday constant
 R = 8.314 #Universal gas constant
 Kb = 1.38e-23 #Boltzmann constant
+g = 9.81 #acceleration due to gravity, m/s
 
 # -----------------------------
 # Reference conditions
@@ -102,10 +103,6 @@ CEPCI = {'2023':797.9,
          '1995':381.1}
 
 LIFETIME = 60 #years
-ELECTRODE_REVAMP = 10 #years
-C_ELECTRODE_REVAMP = 0.05 #fraction of electrode cost
-REACTOR_TANK_REVAMP = 15 #years
-C_REACTOR_TANK_REVAMP = 0.025 #fraction of initial cost
 
 #Reactor Thickness
 TANK_P = 101325 #Pa
@@ -116,11 +113,9 @@ TANK_J = 0.85
 LABOR = {'operators per position':4.5,'supervisor labor portion of total cost':0.2}
 #Source: operators per position (Turton, 2009), supervisor labor (Ulrich 1984).
 
-LEACHING_TANK = {'batch time, hr': 24, 'volume, m^3': 500, '% excess': 0.2, 'height, m': 6, 'FRP cost, $/m^2':(130+215)/2,
+LEACHING_TANK = {'batch time, hr': 8, 'volume, m^3': 500, '% excess': 0.2, 'height, m': 6, 'FRP cost, $/m^2':(130+215)/2,
                  'PP cost, $/m^2':(53+107)/2,'CST costs, $/m^2':(53+107)/2,'FRP thickness, mm':12.7, 'PP thickness, mm':(3.175+4.763)/2,
-                 'A autoclave':1185,'n autoclave':0.52,'A vessel':265,'n vessel':0.513,
-                 #Source: Acland et al. 2012
-                 'cost $/m3':800,}
+                 'A autoclave':1185,'n autoclave':0.52,'A vessel':265,'n vessel':0.513}
 #Based on Fiberglass reinforced plastic leaching tank assumption
 #Source for FRP and PP assumptions: https://onepetro.org/NACECORR/proceedings-abstract/CORR00/CORR00/NACE-00549/111639
 #Source for Cp equation for autoclave and steel storage vessel:https://www.wiley.com/en-us/Product+and+Process+Design+Principles%3A+Synthesis%2C+Analysis+and+Evaluation%2C+4th+Edition-p-9781119282631

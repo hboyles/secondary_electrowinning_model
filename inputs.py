@@ -44,6 +44,11 @@ material_prices = {'Nafion ($/m2)':763.3*CEPCI['2023']/CEPCI['2019'],'Platinum (
 #Sources: Nafion and PTFE (Krishnan et al., 2023), Platinum, Nickel (Business Insider, accesses May 12, 2026),
 #Carbon paper (Battelle, 2016), Carbon steel (MetalMiner, accesses May 12, 2026).
 
+#maintenance assumptions
+tank_maintenance = .04 #maintenance cost for process flow sheet as a percentage of total capital costs
+cell_maintenance = .15 #cost to replace electrochemical cell components
+cell_lifetime = 10 #years
+
 # -----------------------------
 # Physical inputs
 # -----------------------------
@@ -121,7 +126,7 @@ Ea_A = 29600  # J/mol, activation energy for anode reaction
 # -----------------------------
 # EW cell inputs
 # -----------------------------
-ew_inputs = {"J (A/m^2)":1500,
+ew_inputs = {"J (A/m^2)":300,
              "electrode area (m^2)":1.25,
              "electrode height (m)":1.25,
              "cathodes per cell":60,
@@ -143,7 +148,9 @@ ew_inputs = {"J (A/m^2)":1500,
              #number of electrons transferred in reaction
              'n':2,
              'electrode chamber width (m)':0.015,
-             'flow velocity (m/s)':0.25}
+             'flow velocity (m/s)':0.15e-6,
+             #(Königsberger et al., 2009)
+             'change in density (kg/m3)':1140-983}
 
 # -----------------------------
 # Plant operation
@@ -158,7 +165,8 @@ t_BATCH_DAYS = 300 #batch production time, days.
 # -----------------------------
 
 labor_requirement = {'Ball mill':{'number of processes':1,'positions':4},
-                     'EW cell':{'number of processes':2,'positions':5},
+                     #source: Humbert et al. 2024
+                     'EW cell':{'number of processes':1,'positions':5},
                      'ABG cell':{'number of processes':1,'positions':2},
                      'Filters':{'number of processes':4,'positions':3},
                      'Furnace':{'number of processes':2,'positions':3},

@@ -6,7 +6,7 @@ import math
 import constants
 from constants import So_H2O,So_H2,So_O2,So_Fe_2ion,So_Fe,So_OH_ion,So_H_ion,F,T_ref,R,Kb,mu_h2o,r_s_Fe_2ion,r_s_Na_ion
 from constants import r_s_SO4_2ion,r_s_H_ion
-from constants import M_m_L3
+from constants import M_m_L3, g
 import inputs
 from chemlib import Compound
 
@@ -148,12 +148,26 @@ def ew_energy_balance(conc_Fe_dissolution,conc_SO4_dissolution,conc_Na_dissoluti
 
     # Calculating concentration overpotential
     dh=2*EW_parameters['electrode chamber width (m)'] #characteristic length for parallel plates with width much smaller than depth
+    #Calculating Reynolds number
     Re=(EW_parameters['flow velocity (m/s)']*dh*constants.H2O_DENSITY_333)/mu_h2o #Reynolds number
-    Sc=mu_h2o/(constants.H2O_DENSITY_333*D_Fe_2ion) #Schmidt number
-    Sh_avg=0.023*Re**0.8*Sc**(1/3) #Sherwood number (Pickett & Ong, 1974)
-    km=Sh_avg*D_Fe_2ion/dh
-    J_lim = EW_parameters['n']*F*km*conc_Fe_dissolution*M_m_L3
-    n_conc = (R*T)/(EW_parameters['n']*F)*math.log(J_lim/(J_lim-J))
+    #Calculating Grashof number
+    nu = mu_h2o / constants.H2O_DENSITY_333
+    Gr=(g*EW_parameters["electrode height (m)"]**3*(EW_parameters['change in density (kg/m3)']))/(nu**2*constants.H2O_DENSITY_333)
+    #Calculating Schmidt number
+    Sc = mu_h2o / (constants.H2O_DENSITY_333 * D_Fe_2ion)
+    #calculating Richardson number
+    Ri=Gr/Re**2
+    if Ri<0.1:
+        # Sherwood number (Pickett & Ong, 1974)
+        Sh_avg=0.023*Re**0.8*Sc**(1/3)
+        km=Sh_avg*D_Fe_2ion/dh
+        J_lim = EW_parameters['n']*F*km*conc_Fe_dissolution*M_m_L3
+        n_conc = (R*T)/(EW_parameters['n']*F)*math.log(J_lim/(J_lim-J))
+    else:
+        #Sherwood number (Fuller & Harb, 2018)
+        Sh_avg=0.31*(Sc*Gr)**0.28
+        J_lim = (EW_parameters['n']*F*Sh_avg*D_Fe_2ion*conc_Fe_dissolution*M_m_L3)/EW_parameters["electrode height (m)"]
+        n_conc = (R*T)/(EW_parameters['n']*F)*math.log(J_lim/(J_lim-J))
 
     #---Anode half cell overpotential calculations---
     #Calculating activation overpotential
