@@ -146,8 +146,8 @@ def abg_cell(parameters, input_costs):
     power=inputs.stack_power
     area=inputs.stack_active_area
 
-    #Determine number of rectifier lines required
-    parameters['N'] = 2
+    #Number of rectifier lines required
+    parameters['N'] = 1
 
     input_costs["costs without membrane ($/kW)"]=input_costs["Total cost ($/kW)"]-input_costs["Membrane cost ($/kW)"]
 
@@ -173,21 +173,23 @@ def abg_cell(parameters, input_costs):
     abg_active_area = parameters["total active area (m^2)"]
     capex=a_stack*abg_active_area**b_stack+a_membrane*(abg_active_area*2)**b_membrane #$/m2
     plant_capex = capex*abg_active_area #$
-    parameters['CAPEX ($)']=plant_capex*F_HAND['misc equipment']
+    error = parameters["capex % error"]
+    parameters['CAPEX ($)']=plant_capex*F_HAND['misc equipment']*(1+error)
     return parameters
 
 def ew_cell(parameters,capacity,ew_parameters):
     """
     Calculates the cost of the electrowinning cell based on the costs correlation equation proposed by Stinn & Allanore (2020).
     """
-    # Determine number of rectifier lines required
+    # Number of rectifier lines required
     parameters['N'] = 1
     parameters["alpha2(T)"] = 5634000/(1+math.exp(-0.007813*((ew_parameters['T (K)']-273.15)-349)))
     parameters["p (kg/s)"] = capacity*1000/(365*24*60*60)
-    parameters["CAPEX ($)"] = parameters["alpha2(T)"]*((parameters["p (kg/s)"]*parameters["z"]*constants.F)/
+    parameters["CAPEX ($)"] = ((parameters["alpha2(T)"]*((parameters["p (kg/s)"]*parameters["z"]*constants.F)/
                         (parameters["J (A/m^2)"]*parameters["electrode area (m^2)"]*
                          (parameters["cathodes per cell"]+parameters["anodes per cell"])*parameters["eta"]
-                         *Compound('Fe').molar_mass()/1000))**parameters["x2"]*CEPCI['2023']/CEPCI['2018']
+                         *Compound('Fe').molar_mass()/1000))**parameters["x2"]*CEPCI['2023']/CEPCI['2018'])*
+                               (1+ew_parameters["capex % error"]))
     return parameters
 
 def furnace(E_MgO_furnace,E_CaO_furnace,capacity):

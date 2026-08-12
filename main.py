@@ -183,11 +183,11 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
     # -----------------------------
 
     #ABG cell energy balance
-    E_heating_ABG, H2O_ABG, acid_per_t_Fe, ABG_parameters = (
-        energy_balance.abg_energy_balance(acid_concentration,mole_balance_df.loc['Total', 'acid moles'],mole_balance_df.loc['Total', 'base moles'],mass_fe,abg_cell_inputs,capacity))
+    E_heating_ABG, H2O_ABG, acid_per_t_Fe, ABG_parameters = (energy_balance.abg_energy_balance
+        (acid_concentration,mole_balance_df.loc['Total', 'acid moles'],mole_balance_df.loc['Total', 'base moles'],mass_fe,abg_cell_inputs,capacity))
 
     #EW cell energy balance
-    heat_EW, E_heating_EW, EW_parameters = energy_balance.ew_energy_balance(conc_Fe_dissolution,conc_SO4_dissolution,conc_Na_dissolution,ew_inputs,capacity)
+    heat_EW, E_heating_EW, EW_parameters = energy_balance.ew_energy_balance(conc_Fe_dissolution,conc_SO4_dissolution,conc_Na_dissolution,ew_cell_inputs,capacity)
 
     #Furnace energy balance
     if co_products == True:
@@ -235,7 +235,7 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
     else:
         furnace_cost = 0
 
-    #Cell manufacturing costs
+    #Electrochemical cell costs
     ABG_parameters = plant_parameters.abg_cell(ABG_parameters, inputs.abg_cost_inputs)
     EW_parameters = plant_parameters.ew_cell(EW_parameters,capacity,ew_cell_inputs)
 

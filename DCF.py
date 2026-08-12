@@ -5,7 +5,7 @@ This module contains the functions to complete the discounted cash flow analysis
 """
 import pandas as pd
 import constants
-from constants import LABOR
+from constants import LABOR, F_ISBL
 
 
 def dcf(equipment_costs,energy_required,mass_Fe,base_refill,DI_water,
@@ -15,7 +15,7 @@ def dcf(equipment_costs,energy_required,mass_Fe,base_refill,DI_water,
     """
     lifetime = constants.LIFETIME
     energy = sum(energy_required.values())
-    capital_cost = sum(equipment_costs.values())*capacity #$
+    capital_cost = sum(equipment_costs.values())*capacity*(1+F_ISBL['OS'])*(1+F_ISBL['D&E']+F_ISBL['X']) #$
     slag_cost = 1/mass_Fe*capacity*operational_costs['Slag'] #$/year
     base_cost =base_refill*capacity*operational_costs['Sodium Hydroxide'] #$/year
     DI_water_cost = DI_water*operational_costs['Deionized water']

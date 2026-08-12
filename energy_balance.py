@@ -15,6 +15,7 @@ def abg_energy_balance(target_concentration,acid_required,base_required,mass_fe_
     ABG energy balance.
     """
     #defining operating current density, current efficiency, electrode area and establishing dictionary to store ABG plant parameters.
+    ABG_parameters = ABG_parameters.copy()
     J = ABG_parameters['J (A/m^2)']
     ETA_CURRENT = ABG_parameters['ETA (%)']
     A_CATHODE_ABG = ABG_parameters['electrode active area (m^2)']
@@ -100,6 +101,7 @@ def ew_energy_balance(conc_Fe_dissolution,conc_SO4_dissolution,conc_Na_dissoluti
     """
     Electrowinning cell energy balance.
     """
+    EW_parameters=EW_parameters.copy()
     J = EW_parameters["J (A/m^2)"]
     A = EW_parameters["electrode area (m^2)"]
     EW_efficiency = EW_parameters["eta"]

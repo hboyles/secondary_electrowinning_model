@@ -5,18 +5,24 @@ This module
 """
 from main import sci_model,run_row
 from inputs import slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,discount_rate,eaf_inputs
-from inputs import Fe2_Fe3_RATIO, abg_inputs, ew_inputs, EF_GREEN_ELECTRICITY
+from inputs import Fe2_Fe3_RATIO, abg_inputs, ew_inputs, EF_GREEN_ELECTRICITY, slag_composition_low,slag_composition_high
 import plotly.express as px
 import pandas as pd
 from plant_data import gdf_with_regions
 from constants import CEPCI
+import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+import numpy as np
+from matplotlib.patches import Patch
+
 
 # -----------------------------
 # Baseline results for a 100,000 tonne SCI plant
 # -----------------------------
+baseline_capacity = 100000
 (dcf_df, summary_df, capital_costs, energy,scope_3_emissions, scope_2_emissions,
  recovered_inputs,capacity,summary_dict)=sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
-                                      discount_rate,eaf_inputs,0,ew_inputs,abg_inputs,100000)
+                                      discount_rate,eaf_inputs,0,ew_inputs,abg_inputs,baseline_capacity)
 
 #Capital costs
 #Set up capital cost data
@@ -126,7 +132,7 @@ gdf_with_regions.to_excel(r'/Users/hannahboyles/Desktop/secondary_electrowinning
 
 #100,000 tonne SCI plant
 no_coproducts=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
-                                      discount_rate,eaf_inputs,0,ew_inputs,abg_inputs,100000,False))
+                                      discount_rate,eaf_inputs,0,ew_inputs,abg_inputs,baseline_capacity,False))
 
 #Capital costs
 #Set up capital cost data
@@ -214,10 +220,10 @@ emissions_plt.write_image("Figures/no coproducts/emissions.pdf")
 
 #---100% renewable energy scenario---
 #Update electricity costs to reflect green electricity price (Zang et al., 2023)
-clean_energy_input_costs=operational_costs
+clean_energy_input_costs=operational_costs.copy()
 clean_energy_input_costs['Electricity']=90*CEPCI['2023']/CEPCI['2019']
 clean_electricity_results=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GREEN_ELECTRICITY,operational_costs,
-                                      discount_rate,eaf_inputs,0,ew_inputs,abg_inputs,100000))
+                                      discount_rate,eaf_inputs,0,ew_inputs,abg_inputs,baseline_capacity))
 
 #Capital costs
 #Set up capital cost data
@@ -303,10 +309,315 @@ emissions_plt.write_image("Figures/clean electricity/emissions.pdf")
 
 #running model for Nucor plants without co-product processing
 
+# -----------------------------
+# Investigating impact of current density on production costs
+# -----------------------------
+
+#EWC
+EW_current_range = list(range(200, 351, 10))
+ew_current_LCOI = []
+ew_current_electricity = []
+ew_current_CAPEX = []
+ew_current_maintenance = []
+
+for i in EW_current_range:
+    ew_inputs_J = ew_inputs.copy()
+    ew_inputs_J["J (A/m^2)"] = i
+    result = list(sci_model(slag_composition, ACID_CONC, BASE_CONC, EF_GRID_ELECTRICITY, operational_costs,
+                   discount_rate, eaf_inputs, 0, ew_inputs_J, abg_inputs, baseline_capacity))
+
+    lcoi = result[1].at[5,'Cost ($/tFe)']
+    electricity = result[1].at[0, 'Cost ($/tFe)']
+    capex = result[1].at[3, 'Cost ($/tFe)']
+    maintenance = result[1].at[2, 'Cost ($/tFe)']
+    ew_current_LCOI.append(lcoi)
+    ew_current_electricity.append(electricity)
+    ew_current_CAPEX.append(capex)
+    ew_current_maintenance.append(maintenance)
+
+ew_current_line = pd.DataFrame({
+    'EWC current density (A/m2)': EW_current_range,
+    'Levelized cost of iron ($/tFe)': ew_current_LCOI,
+    'electricity cost contribution to levelized cost of iron ($/tFe)':ew_current_electricity,
+    'CAPEX contribution to levelized cost of iron ($/tFe)':ew_current_CAPEX,
+    'Maintenance contribution to levelized cost of iron ($/tFe)':ew_current_maintenance})
+
+ew_current_fig, ew_current_ax = plt.subplots(figsize=(8, 5))
+
+ew_current_ax.plot(ew_current_line['EWC current density (A/m2)'],
+        ew_current_line['Levelized cost of iron ($/tFe)'],
+        marker='o', label='LCOI')
+
+ew_current_ax.plot(ew_current_line['EWC current density (A/m2)'],
+        ew_current_line['electricity cost contribution to levelized cost of iron ($/tFe)'],
+        marker='o', label='Electricity cost')
+
+ew_current_ax.plot(ew_current_line['EWC current density (A/m2)'],
+        ew_current_line['CAPEX contribution to levelized cost of iron ($/tFe)'],
+        marker='o', label='CAPEX')
+
+ew_current_ax.plot(ew_current_line['EWC current density (A/m2)'],
+        ew_current_line['Maintenance contribution to levelized cost of iron ($/tFe)'],
+        marker='o', label='Maintenance')
+
+ew_current_ax.set_xlabel('EW current density (A/m²)')
+ew_current_ax.set_ylabel('Cost ($/tFe)')
+ew_current_ax.set_title('Sensitivity of LCOI components to EW current density')
+ew_current_ax.legend()
+ew_current_ax.grid(alpha=0.3)
+
+plt.tight_layout()
+plt.savefig("Figures/current density/EWC.pdf", format="pdf", bbox_inches="tight")
+plt.close()  # Clears the memory
+
+#EWC
+ABG_current_range = list(range(500, 1500, 10))
+abg_current_LCOI = []
+abg_current_electricity = []
+abg_current_CAPEX = []
+abg_current_maintenance = []
+
+for i in ABG_current_range:
+    abg_inputs_J = abg_inputs.copy()
+    abg_inputs_J["J (A/m^2)"] = i
+    result = list(sci_model(slag_composition, ACID_CONC, BASE_CONC, EF_GRID_ELECTRICITY, operational_costs,
+                   discount_rate, eaf_inputs, 0, ew_inputs, abg_inputs_J, baseline_capacity))
+
+    lcoi = result[1].at[5,'Cost ($/tFe)']
+    electricity = result[1].at[0, 'Cost ($/tFe)']
+    capex = result[1].at[3, 'Cost ($/tFe)']
+    maintenance = result[1].at[2, 'Cost ($/tFe)']
+    abg_current_LCOI.append(lcoi)
+    abg_current_electricity.append(electricity)
+    abg_current_CAPEX.append(capex)
+    abg_current_maintenance.append(maintenance)
+
+abg_current_line = pd.DataFrame({
+    'ABG current density (A/m2)': ABG_current_range,
+    'Levelized cost of iron ($/tFe)': abg_current_LCOI,
+    'electricity cost contribution to levelized cost of iron ($/tFe)':abg_current_electricity,
+    'CAPEX contribution to levelized cost of iron ($/tFe)':abg_current_CAPEX,
+    'Maintenance contribution to levelized cost of iron ($/tFe)':abg_current_maintenance})
+
+abg_current_fig, abg_current_ax = plt.subplots(figsize=(8, 5))
+
+abg_current_ax.plot(abg_current_line['ABG current density (A/m2)'],
+        abg_current_line['Levelized cost of iron ($/tFe)'],
+        marker='o', label='LCOI')
+
+abg_current_ax.plot(abg_current_line['ABG current density (A/m2)'],
+        abg_current_line['electricity cost contribution to levelized cost of iron ($/tFe)'],
+        marker='o', label='Electricity cost')
+
+abg_current_ax.plot(abg_current_line['ABG current density (A/m2)'],
+        abg_current_line['CAPEX contribution to levelized cost of iron ($/tFe)'],
+        marker='o', label='CAPEX')
+
+abg_current_ax.plot(abg_current_line['ABG current density (A/m2)'],
+        abg_current_line['Maintenance contribution to levelized cost of iron ($/tFe)'],
+        marker='o', label='Maintenance')
+
+
+abg_current_ax.set_xlabel('ABG current density (A/m²)')
+abg_current_ax.set_ylabel('Cost ($/tFe)')
+abg_current_ax.set_title('Sensitivity of LCOI components to ABG current density')
+abg_current_ax.legend()
+abg_current_ax.grid(alpha=0.3)
+
+plt.tight_layout()
+plt.savefig("Figures/current density/ABG.pdf", format="pdf", bbox_inches="tight")
+plt.close()  # Clears the memory
 
 # -----------------------------
 # Sensitivity analysis
 # -----------------------------
+
+#---data for tornado chart---
+# slag composition
+slag_comp_low=list(sci_model(slag_composition_low, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
+                                      discount_rate,eaf_inputs,0,ew_inputs,abg_inputs,baseline_capacity))
+slag_comp_high=list(sci_model(slag_composition_high, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
+                                      discount_rate,eaf_inputs,0,ew_inputs,abg_inputs,baseline_capacity))
+
+#EWC current density
+ew_inputs_low_J = ew_inputs.copy()
+ew_inputs_low_J["J (A/m^2)"]=200
+ew_inputs_high_J = ew_inputs.copy()
+ew_inputs_high_J["J (A/m^2)"]=350
+
+ew_current_low=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
+                                      discount_rate,eaf_inputs,0,ew_inputs_low_J,abg_inputs,baseline_capacity))
+ew_current_high=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
+                                      discount_rate,eaf_inputs,0,ew_inputs_high_J,abg_inputs,baseline_capacity))
+
+#ABG current density
+abg_inputs_low_J = abg_inputs.copy()
+abg_inputs_low_J["J (A/m^2)"]=500
+abg_inputs_high_J = abg_inputs.copy()
+abg_inputs_high_J["J (A/m^2)"]=1500
+
+abg_current_low=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
+                                      discount_rate,eaf_inputs,0,ew_inputs,abg_inputs_low_J,baseline_capacity))
+abg_current_high=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
+                                      discount_rate,eaf_inputs,0,ew_inputs,abg_inputs_high_J,baseline_capacity))
+
+#EW capex
+ew_inputs_capex_low = ew_inputs.copy()
+ew_inputs_capex_low["capex % error"]=-0.3
+ew_inputs_capex_high = ew_inputs.copy()
+ew_inputs_capex_high["capex % error"]=1
+
+ew_capex_low=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
+                                      discount_rate,eaf_inputs,0,ew_inputs_capex_low,abg_inputs,baseline_capacity))
+ew_capex_high=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
+                                      discount_rate,eaf_inputs,0,ew_inputs_capex_high,abg_inputs,baseline_capacity))
+
+#ABG capex
+abg_inputs_capex_low = abg_inputs.copy()
+abg_inputs_capex_low["capex % error"]=-0.25
+abg_inputs_capex_high = abg_inputs.copy()
+abg_inputs_capex_high["capex % error"]=0.25
+
+abg_capex_low=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
+                                      discount_rate,eaf_inputs,0,ew_inputs,abg_inputs_capex_low,baseline_capacity))
+abg_capex_high=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
+                                      discount_rate,eaf_inputs,0,ew_inputs,abg_inputs_capex_high,baseline_capacity))
+
+# electricity
+opex_low = operational_costs.copy()
+opex_low['Electricity']=0
+opex_high = operational_costs.copy()
+opex_high['Electricity']=100
+electricity_low=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,opex_low,
+                                      discount_rate,eaf_inputs,0,ew_inputs,abg_inputs,baseline_capacity))
+electricity_high=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,opex_high,
+                                      discount_rate,eaf_inputs,0,ew_inputs,abg_inputs,baseline_capacity))
+
+labels = np.char.array([
+    "Electricity price\n" r"15 \$/MWh - 90 \$/MWh",
+    "Slag composition\n low - high",
+    "EWC current density\n 200 A/m2 - 350 A/m2",
+    "ABG current density\n 500 A/m2 - 1500 A/m2",
+    "EWC capex\n -30% - +100%",
+    "ABG capex\n -25% - +25%"])
+
+midpoint = list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
+                discount_rate,eaf_inputs,0,ew_inputs,abg_inputs,baseline_capacity))[1].at[5,'Cost ($/tFe)']
+
+# data values
+low_values = np.array([ # value order corresponds to label order
+    round(electricity_low[1].at[5,'Cost ($/tFe)']),
+    round(slag_comp_low[1].at[5,'Cost ($/tFe)']),
+    round(ew_current_low[1].at[5,'Cost ($/tFe)']),
+    round(abg_current_low[1].at[5,'Cost ($/tFe)']),
+    round(ew_capex_low[1].at[5,'Cost ($/tFe)']),
+    round(abg_capex_low[1].at[5,'Cost ($/tFe)'])])
+
+high_values = np.array([
+    round(electricity_high[1].at[5,'Cost ($/tFe)']),
+    round(slag_comp_high[1].at[5,'Cost ($/tFe)']),
+    round(ew_current_high[1].at[5,'Cost ($/tFe)']),
+    round(abg_current_high[1].at[5,'Cost ($/tFe)']),
+    round(ew_capex_high[1].at[5,'Cost ($/tFe)']),
+    round(abg_capex_high[1].at[5,'Cost ($/tFe)'])])
+
+var_effect = np.abs(high_values - low_values)/midpoint
+
+data = pd.DataFrame({'Labels': labels,
+                     'Low values': low_values,
+                     'High values': high_values,
+                     'Variable effect' : var_effect})
+
+# sorts effect high to low (adjust to preference)
+data = data.sort_values(
+    'Variable effect',
+    ascending=True,
+    inplace=False,
+    ignore_index=False,
+    key=None
+)
+
+
+def tornado_chart(labels, midpoint, low_values, high_values, title="<Low> VS <High> values"):
+    """
+    Parameters
+    ----------
+    labels : np.array()
+        List of label titles used to identify the variables, y-axis of bar
+        chart. The lengh of labels is used to itereate through to generate
+        the bar charts.
+    midpoint : float
+        Center value for bar charts to extend from. In sensitivity analysis
+        this is often the 'neutral' or 'default' model output.
+    low_values : np.array()
+        An np.array of the model output resulting from the low variable
+        selection. Same length and order as label_range.
+    high_values : np.array()
+        An np.array of the model output resulting from the high variable
+        selection. Same length and order as label_range.
+    """
+
+    color_low = '#95d7ec'
+    color_high = '#fda074'
+
+    ys = range(len(data['Labels']))[::1]  # iterate through # of labels
+
+    for y, low_value, high_value in zip(ys, low_values, high_values):
+
+        low_width = midpoint - low_value
+        high_width = high_value - midpoint
+
+        plt.broken_barh(
+            [
+                (low_value, low_width),
+                (midpoint, high_width)
+            ],
+            (y - 0.4, 0.8),  # thickness of bars and their offset
+            facecolors=[color_low, color_high],
+            edgecolors=['black', 'black'],
+            linewidth=0.5
+        )
+
+        offset = 250  # offset value labels from end of bar
+
+        if high_value > low_value:
+            x_high = midpoint + high_width + offset
+            x_low = midpoint - low_width - offset
+        else:
+            x_high = midpoint + high_width - offset
+            x_low = midpoint - low_width + offset
+
+        plt.text(x_high, y, str(high_value), va='center', ha='center')
+        plt.text(x_low, y, str(low_value), va='center', ha='center')
+
+    plt.axvline(midpoint, color='black', linewidth=1)
+
+    # set axis lines on or off
+    tornado_ax = plt.gca()
+    tornado_ax.spines[['right', 'left', 'top']].set_visible(False)
+    tornado_ax.set_yticks([])
+
+    tornado_ax.set_title('Levelized cost of iron sensitivity analysis')
+
+    # build legend
+    legend_handles = [
+        Patch(facecolor=color_low, edgecolor='black', label='Low value'),
+        Patch(facecolor=color_high, edgecolor='black', label='High value')
+    ]
+    tornado_ax.legend(handles=legend_handles, loc='upper right', frameon=False)
+
+    plt.xlabel('Model output')
+    plt.yticks(ys, labels)
+    plt.xlim(500, 5000)
+    plt.ylim(-0.5, len(labels) - 0.5)
+    plt.tick_params(left=False)
+    plt.savefig("Figures/sensitivity/sensitivity.pdf", format="pdf", bbox_inches="tight")
+    plt.close()  # Clears the memory
+
+    return
+
+tornado_chart(data['Labels'], midpoint, data['Low values'], data['High values'])
+
 
 '''
 #Emissions sensitivity analysis

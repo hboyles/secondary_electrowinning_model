@@ -296,8 +296,8 @@ EMISSIONS_FACTORS = {'Nafion':138/0.144,
                      'oxygen':0.000355,
                      #tonne CO2/tonne (https://web.archive.org/web/20250409015810/https:/worldsteel.org/wp-content/uploads/CO2_User_Guide_V11.pdf)
                      'electrodes':0.65,
-                     #tonne CO2/tonne scope 1 + scope 3 emissions (https://web.archive.org/web/20250409015810/https:/worldsteel.org/wp-content/uploads/CO2_User_Guide_V11.pdf)
-                     'pig iron':1.85+0.172,
+                     #tonne CO2/tonne scope 3 emissions (https://web.archive.org/web/20250409015810/https:/worldsteel.org/wp-content/uploads/CO2_User_Guide_V11.pdf)
+                     'pig iron':1.85,
                      #tonne CO2/tonne (https://web.archive.org/web/20250409015810/https:/worldsteel.org/wp-content/uploads/CO2_User_Guide_V11.pdf)
                      'burnt doloma':1.1,
                      #tonne CO2/tonne (https://web.archive.org/web/20250409015810/https:/worldsteel.org/wp-content/uploads/CO2_User_Guide_V11.pdf)
@@ -393,5 +393,6 @@ r_s_H_ion = 0.28 #Stokes radius of H+, A (Nightingale, 1959)
 # Chemical Engineering Plant Cost Estimation Factors
 # -----------------------------
 
-#Hand installation factor (Sinnot & Towler, 2020)
+#Hand installation factor ISBL factors (Sinnot & Towler, 2020)
 F_HAND = {'misc equipment':2.5,'pressure vessel':4,'fired heaters':2,'heat exchangers':3.5}
+F_ISBL = {'OS':0.4,'D&E':0.25,'X':0.1}

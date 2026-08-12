@@ -97,7 +97,8 @@ abg_inputs = {"J (A/m^2)":1000,"ETA (%)":0.9,"electrode active area (m^2)": 0.13
         #Anode tafel parameters (Stühmeier et al., 2021)
        'Tref anode (K)':333.15,'Jo anode (A/m2)':3400,
        'electrode chamber width (m)':0.05,
-        'membrane thickness (m)':0.0001778}
+        'membrane thickness (m)':0.0001778,
+        "capex % error":0}
 
 #Source: (Pedersen et al., 2023), (James et al., 2018)
 abg_cost_inputs = pd.DataFrame({
@@ -135,6 +136,7 @@ ew_inputs = {"J (A/m^2)":300,
              #Stinn & Allanore, 2020
              "x2":0.9,
              "z":2,
+             "capex % error":0,
              #Wang et al. 2020
              'Jo (A/m^2)':2.62e-6*10000,
              'b ref (V/dec)':0.182,
@@ -230,3 +232,27 @@ slag_composition = {
     'Cr2O3':0.6/100,
     'MnO':4/100,
     'FeOx':34/100}
+
+slag_composition_high = {
+    'MgO':9/100,
+    'Al2O3':4/100,
+    'SiO2':10/100,
+    'P2O5':0.5/100,
+    'S':0.5/100,
+    'CaO':25.5/100,
+    'TiO2':0.5/100,
+    'Cr2O3':1/100,
+    'MnO':5/100,
+    'FeOx':44/100}
+
+slag_composition_low = {
+    'MgO':13.5/100,
+    'Al2O3':5.2/100,
+    'SiO2':20/100,
+    'P2O5':0.5/100,
+    'S':0.5/100,
+    'CaO':32.5/100,
+    'TiO2':0.5/100,
+    'Cr2O3':0.5/100,
+    'MnO':4.5/100,
+    'FeOx':22.3/100}
