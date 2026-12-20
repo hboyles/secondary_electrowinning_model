@@ -1,17 +1,16 @@
 """
-main.py
+Results.py
 
 This module
 """
 from main import sci_model,run_row
 from inputs import slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,discount_rate,eaf_inputs
-from inputs import Fe2_Fe3_RATIO, abg_inputs, ew_inputs, EF_GREEN_ELECTRICITY, slag_composition_low,slag_composition_high
+from inputs import abg_inputs, ew_inputs, EF_GREEN_ELECTRICITY, slag_composition_low,slag_composition_high
 import plotly.express as px
 import pandas as pd
 from plant_data import gdf_with_regions
 from constants import CEPCI
 import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
 import numpy as np
 from matplotlib.patches import Patch
 
@@ -19,11 +18,10 @@ from matplotlib.patches import Patch
 # -----------------------------
 # Baseline results for a 100,000 tonne SCI plant
 # -----------------------------
-baseline_capacity = 100000
+baseline_capacity = 18000
 (dcf_df, summary_df, capital_costs, energy,scope_3_emissions, scope_2_emissions,
  recovered_inputs,capacity,summary_dict)=sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
                                       discount_rate,eaf_inputs,0,ew_inputs,abg_inputs,baseline_capacity)
-
 #Capital costs
 #Set up capital cost data
 capex_df = pd.DataFrame({'Component': list(capital_costs.keys()),'Cost per Tonne Installed Capacity ($/tFe)': list(capital_costs.values())})
@@ -38,8 +36,6 @@ capex_plt.write_image("Figures/baseline/capex.pdf")
 
 #LCOI
 summary_df = summary_df.sort_values('Cost ($/tFe)', ascending=False)
-#summary_df['H2 DRI'] = [559.73, 0, 0,0,0]
-#summary_df['Pig Iron'] = [401.13, 0, 0,0,0]
 summary_df = summary_df.rename(columns={'Cost ($/tFe)': 'SCI'})
 summary_df.loc[summary_df.index[0:1], 'SCI'] = 0
 
@@ -71,6 +67,35 @@ lcoi_plt.update_layout(plot_bgcolor='white', paper_bgcolor='white')
 lcoi_plt.update_yaxes(showgrid=True, gridcolor='lightgrey')
 lcoi_plt.write_image("Figures/baseline/lcoi.pdf")
 
+#LCOI per ton slag processed
+slag_df = summary_df['SCI']*recovered_inputs['Iron']
+slag_df_plot = summary_df.set_index('Value').T.reset_index()
+slag_df_plot = slag_df_plot.rename(columns={'index': 'Process'})
+
+# Melt to long format
+slag_df_melted = df_plot.melt(
+    id_vars='Process',
+    var_name='Cost Component',
+    value_name='Cost ($/t slag)'
+)
+
+# Stacked bar plot
+slag_lcoi_plt = px.bar(
+    slag_df_melted,
+    x='Process',
+    y='Cost ($/t slag)',
+    color='Cost Component',
+    barmode='stack',
+    title='Slag Processing Cost',
+    labels={'Process': '', 'Cost ($/t slag)': 'Cost ($/t slag)'},
+    color_discrete_sequence=px.colors.qualitative.Prism
+)
+
+slag_lcoi_plt.update_traces(marker_line_color='black', marker_line_width=1.5)
+slag_lcoi_plt.update_layout(plot_bgcolor='white', paper_bgcolor='white')
+slag_lcoi_plt.update_yaxes(showgrid=True, gridcolor='lightgrey')
+slag_lcoi_plt.write_image("Figures/baseline/slag_lcoi.pdf")
+
 #Energy use
 energy_df = pd.DataFrame({'Component': list(energy.keys()),'Energy Required (MWh/tFe)': list(energy.values())})
 energy_df = energy_df.sort_values('Energy Required (MWh/tFe)', ascending=True)
@@ -81,6 +106,17 @@ energy_plt.update_traces(marker_line_color='black', marker_line_width=1.5)
 energy_plt.update_layout(plot_bgcolor='white', paper_bgcolor='white')
 energy_plt.update_yaxes(showgrid=True, gridcolor='lightgrey')
 energy_plt.write_image("Figures/baseline/energy.pdf")
+
+#Energy use per tonne slag processed
+slag_energy_df = pd.DataFrame({'Component': list(energy.keys()),'Energy Required (MWh/t slag)': list(energy.values())})
+slag_energy_df = slag_energy_df.sort_values('Energy Required (MWh/t slag)', ascending=True)
+slag_energy_df = slag_energy_df.rename(columns={'Component': 'Process step'})
+slag_energy_plt = px.bar(slag_energy_df, x='Process step', y='Energy Required (MWh/t slag)', color='Process step',color_discrete_sequence=px.colors.qualitative.Prism,title=' ')
+slag_energy_plt.update_layout(font_size=16)
+slag_energy_plt.update_traces(marker_line_color='black', marker_line_width=1.5)
+slag_energy_plt.update_layout(plot_bgcolor='white', paper_bgcolor='white')
+slag_energy_plt.update_yaxes(showgrid=True, gridcolor='lightgrey')
+slag_energy_plt.write_image("Figures/baseline/slag_energy.pdf")
 
 #co-products
 co_products_df = pd.DataFrame({'Product': list(recovered_inputs.keys()),'Production Rate (tonne/tonne slag)': list(recovered_inputs.values())})
@@ -119,8 +155,8 @@ emissions_plt.write_image("Figures/baseline/emissions.pdf")
 # Baseline results for adoption at EAF plants
 # -----------------------------
 #running model for Nucor plants
-gdf_with_regions[["Baseline emissions (kg CO2e/t LS)", "Baseline LCOS ($/t LS)","Mass slag","Emissions with SCI (kg CO2e/t LS)","LCOS with SCI ($/t LS)"]] \
-    = gdf_with_regions.apply(run_row, axis=1)
+gdf_with_regions[["Baseline emissions (kg CO2e/t LS)", "Baseline LCOS ($/t LS)","Mass slag (kg/tLS)","Emissions with SCI (kg CO2e/t LS)","LCOS with SCI ($/t LS)","SCI capacity (t)",'MgO capacity (t)','CaO capacity (t)',"Emissions reduction (t CO2e/tFe)","Plant emissions reduction (t CO2e)"]] \
+    = gdf_with_regions.apply(run_row, axis=1,re=False)
 
 gdf_with_regions.to_excel(r'/Users/hannahboyles/Desktop/secondary_electrowinning_model/Figures/baseline/roundup_results.xlsx', index=False)
 
@@ -129,7 +165,6 @@ gdf_with_regions.to_excel(r'/Users/hannahboyles/Desktop/secondary_electrowinning
 # -----------------------------
 
 #---no co-product processing scenario---
-
 #100,000 tonne SCI plant
 no_coproducts=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
                                       discount_rate,eaf_inputs,0,ew_inputs,abg_inputs,baseline_capacity,False))
@@ -148,8 +183,6 @@ capex_plt.write_image("Figures/no coproducts/capex.pdf")
 
 #LCOI
 summary_df = no_coproducts[1].sort_values('Cost ($/tFe)', ascending=False)
-#summary_df['H2 DRI'] = [559.73, 0, 0,0,0]
-#summary_df['Pig Iron'] = [401.13, 0, 0,0,0]
 summary_df = summary_df.rename(columns={'Cost ($/tFe)': 'SCI'})
 summary_df.loc[summary_df.index[0:1], 'SCI'] = 0
 
@@ -222,7 +255,7 @@ emissions_plt.write_image("Figures/no coproducts/emissions.pdf")
 #Update electricity costs to reflect green electricity price (Zang et al., 2023)
 clean_energy_input_costs=operational_costs.copy()
 clean_energy_input_costs['Electricity']=90*CEPCI['2023']/CEPCI['2019']
-clean_electricity_results=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GREEN_ELECTRICITY,operational_costs,
+clean_electricity_results=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GREEN_ELECTRICITY,clean_energy_input_costs,
                                       discount_rate,eaf_inputs,0,ew_inputs,abg_inputs,baseline_capacity))
 
 #Capital costs
@@ -307,7 +340,11 @@ emissions_plt.update_layout(plot_bgcolor='white', paper_bgcolor='white')
 emissions_plt.update_yaxes(showgrid=True, gridcolor='lightgrey')
 emissions_plt.write_image("Figures/clean electricity/emissions.pdf")
 
-#running model for Nucor plants without co-product processing
+#running model for Nucor plants with renewable electricity for the SCI process
+gdf_with_regions[["Baseline emissions (kg CO2e/t LS)", "Baseline LCOS ($/t LS)","Mass slag (kg/tLS)","Emissions with SCI (kg CO2e/t LS)","LCOS with SCI ($/t LS)","SCI capacity (t)",'MgO capacity (t)','CaO capacity (t)',"Emissions reduction (t CO2e/tFe)","Plant emissions reduction (t CO2e)"]] \
+    = gdf_with_regions.apply(run_row, axis=1, re=True)
+
+gdf_with_regions.to_excel(r'/Users/hannahboyles/Desktop/secondary_electrowinning_model/Figures/clean electricity/roundup_results_re.xlsx', index=False)
 
 # -----------------------------
 # Investigating impact of current density on production costs
@@ -461,6 +498,18 @@ abg_current_low=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_EL
 abg_current_high=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
                                       discount_rate,eaf_inputs,0,ew_inputs,abg_inputs_high_J,baseline_capacity))
 
+#ABG membrane thickness
+#Source for range: https://www.sciencedirect.com/science/article/pii/S0376738816301351
+abg_inputs_low_membrane = abg_inputs.copy()
+abg_inputs_low_membrane['membrane thickness (m)']=2.5e-5
+abg_inputs_high_membrane = abg_inputs.copy()
+abg_inputs_high_membrane['membrane thickness (m)']=2.5e-5
+
+abg_membrane_low=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
+                                      discount_rate,eaf_inputs,0,ew_inputs,abg_inputs_low_membrane,baseline_capacity))
+abg_membrane_high=list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
+                                      discount_rate,eaf_inputs,0,ew_inputs,abg_inputs_high_membrane,baseline_capacity))
+
 #EW capex
 ew_inputs_capex_low = ew_inputs.copy()
 ew_inputs_capex_low["capex % error"]=-0.3
@@ -499,7 +548,8 @@ labels = np.char.array([
     "EWC current density\n 200 A/m2 - 350 A/m2",
     "ABG current density\n 500 A/m2 - 1500 A/m2",
     "EWC capex\n -30% - +100%",
-    "ABG capex\n -25% - +25%"])
+    "ABG capex\n -25% - +25%",
+    "ABG membrane thickness\n 25 micrometers - 220 micrometers"])
 
 midpoint = list(sci_model(slag_composition, ACID_CONC, BASE_CONC,EF_GRID_ELECTRICITY,operational_costs,
                 discount_rate,eaf_inputs,0,ew_inputs,abg_inputs,baseline_capacity))[1].at[5,'Cost ($/tFe)']
@@ -511,7 +561,8 @@ low_values = np.array([ # value order corresponds to label order
     round(ew_current_low[1].at[5,'Cost ($/tFe)']),
     round(abg_current_low[1].at[5,'Cost ($/tFe)']),
     round(ew_capex_low[1].at[5,'Cost ($/tFe)']),
-    round(abg_capex_low[1].at[5,'Cost ($/tFe)'])])
+    round(abg_capex_low[1].at[5,'Cost ($/tFe)']),
+    round(abg_membrane_low[1].at[5,'Cost ($/tFe)'])])
 
 high_values = np.array([
     round(electricity_high[1].at[5,'Cost ($/tFe)']),
@@ -519,7 +570,8 @@ high_values = np.array([
     round(ew_current_high[1].at[5,'Cost ($/tFe)']),
     round(abg_current_high[1].at[5,'Cost ($/tFe)']),
     round(ew_capex_high[1].at[5,'Cost ($/tFe)']),
-    round(abg_capex_high[1].at[5,'Cost ($/tFe)'])])
+    round(abg_capex_high[1].at[5,'Cost ($/tFe)']),
+    round(abg_membrane_high[1].at[5,'Cost ($/tFe)'])])
 
 var_effect = np.abs(high_values - low_values)/midpoint
 
@@ -538,7 +590,7 @@ data = data.sort_values(
 )
 
 
-def tornado_chart(labels, midpoint, low_values, high_values, title="<Low> VS <High> values"):
+def tornado_chart(labels, midpoint, low_values, high_values):
     """
     Parameters
     ----------
@@ -617,7 +669,6 @@ def tornado_chart(labels, midpoint, low_values, high_values, title="<Low> VS <Hi
     return
 
 tornado_chart(data['Labels'], midpoint, data['Low values'], data['High values'])
-
 
 '''
 #Emissions sensitivity analysis

@@ -7,18 +7,18 @@ from chempy import Equilibrium
 import math
 from inputs import Fe2_Fe3_RATIO, ACID, BASE, ACID_BASICITY,BASE_ACIDITY, EXCESS_ACID, PERCENT_SEPARATION_CaSO4
 from inputs import PERCENT_SiO2_IN_CaSO4, EXCESS_BASE_CaSO4_DISSOLUTION, CaOH2_PRECENT_SEPARATION, PERCENT_PRECIPITATION, PERCENT_CONVERSION
-from inputs import PRECIPITANT_MOISTURE, ELECTROPLATING_CONVERSION,PERCENT_ABG_LOSS, PERCENT_LEACHING
+from inputs import PRECIPITANT_MOISTURE, ELECTROPLATING_CONVERSION
 from constants import NEUTRALIZATION_PRODUCTS,METAL_OXIDE, NaHSO4_DENSITY, H2O_DENSITY, FIRST_LEACHATE_SALTS, NaOH_DENSITY
 from constants import PRECIPITANTS
 import constants
 
 
-def normalize_slag_composition(composition):
+def normalize_slag_composition(composition,feII_feIII_ratio):
     """
     Returns a dictionary with normalized oxide weight fractions.
     """
     #converting mass ratio fo Fe(II)/Fe(III) to mass ratio FeO/Fe2O3
-    FeO_Fe2O3_ratio = Fe2_Fe3_RATIO*2*Compound('FeO').molar_mass()/Compound('Fe2O3').molar_mass()
+    FeO_Fe2O3_ratio = feII_feIII_ratio*2*Compound('FeO').molar_mass()/Compound('Fe2O3').molar_mass()
     slag_comp = composition.copy()
     slag_comp['Fe2O3'] = slag_comp['FeOx']/(1+FeO_Fe2O3_ratio)
     slag_comp['FeO'] = slag_comp['FeOx']-slag_comp['Fe2O3']
@@ -372,11 +372,11 @@ def final_composition(fourth_leachate, water_produced_Mn, water_added_Mn,mass_AB
                       'Na2SO4': (fourth_leachate['Na2SO4'] + mass_ABG_Mn + mass_Na2SO4_dissolution + mass_abg_salt_H2SO4)}
     return final_composition
 
-def ion_exchange(final_leachate):
+def ion_exchange(final_leachate,abg_loss):
     """
     Ion exchange process.
     """
-    ABG_remaining = final_leachate['Na2SO4'] * (1-PERCENT_ABG_LOSS)
+    ABG_remaining = final_leachate['Na2SO4'] * (1-abg_loss)
     return ABG_remaining
 
 def salt_refill(total_acid_used,total_base_used,ABG_remaining, mass_fe):

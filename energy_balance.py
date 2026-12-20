@@ -44,23 +44,34 @@ def abg_energy_balance(target_concentration,acid_required,base_required,mass_fe_
     #Cathode ohmic overpotential
     D_SO4_ion = Kb*T/(6*math.pi*mu_h2o*r_s_SO4_2ion*0.0000000001)
     D_Na_ion = Kb*T/(6*math.pi*mu_h2o*r_s_Na_ion*0.0000000001)
+    D_H_ion = Kb * T / (6 * math.pi * mu_h2o * r_s_H_ion * 0.0000000001)
+
     sigma_Na_ion_cathode = (target_concentration+2*inputs.M_NA2SO4_C)*1000*D_Na_ion*(constants.Z_Na_ION**2)*(F**2)/R/T  # S/m
     sigma_SO4_ion_cathode = inputs.M_NA2SO4_C*1000*D_SO4_ion*(constants.Z_SO4_ION**2)*(F**2)/R/T  # S/m
     n_ohmic_cathode = J*((ABG_parameters['electrode chamber width (m)']/(sigma_Na_ion_cathode+sigma_SO4_ion_cathode))+(t_membrane/constants.K_Na_Nafion))  # V
+    n_ohmic_cathode_membrane = J*t_membrane/constants.K_Na_Nafion
 
     #---Anode half cell overpotential calculations---
     #Using the linearized Butler-Volmer form to calculate the activation overpotential at the anode.
     n_act_anode = (R*T)/F*J/ABG_parameters['Jo anode (A/m2)'] #V
 
     #Anode ohmic overpotential
-    D_H_ion = Kb*T/(6*math.pi*mu_h2o*r_s_H_ion*0.0000000001)
     sigma_H_anode = inputs.M_H_A*D_H_ion*1000*constants.Z_H_ion**2*F**2/R/T  # S/m
     sigma_Na_ion_anode = 2*inputs.M_Na2SO4_A*1000*D_Na_ion*constants.Z_Na_ION**2*F**2/R/T  # S/m
     sigma_SO4_ion_anode = inputs.M_Na2SO4_A*1000*D_SO4_ion*constants.Z_SO4_ION**2*F**2/R/T  # S/m
-    n_ohmic_anode =(1/(sigma_H_anode+sigma_Na_ion_anode+sigma_SO4_ion_anode)*J*ABG_parameters['electrode chamber width (m)']+1/constants.K_H_Nafion*J*t_membrane)  # V
+    n_ohmic_anode =(1/(sigma_H_anode+sigma_Na_ion_anode+sigma_SO4_ion_anode)*J*ABG_parameters['electrode chamber width (m)'])  # V
+    n_ohmic_anode_membrane = 1/constants.K_H_Nafion*J*t_membrane
+
+    #Middle chamber ohmic overpotential
+    sigma_Na_ion_middle = (2 * inputs.M_NA2SO4_C) * 1000 * D_Na_ion * (
+                constants.Z_Na_ION ** 2) * (F ** 2) / R / T  # S/m
+    sigma_SO4_ion_middle = inputs.M_NA2SO4_C * 1000 * D_SO4_ion * (constants.Z_SO4_ION ** 2) * (F ** 2) / R / T  # S/m
+    sigma_H_middle = inputs.M_H_A * D_H_ion * 1000 * constants.Z_H_ion ** 2 * F ** 2 / R / T  # S/m
+    n_ohmic_middle = (1 /ABG_parameters["electrolyte conductivity (S/m)"] * J * ABG_parameters[
+        'middle chamber width (m)'])  # V
 
     # ---Cell voltage calculations---
-    cell_V = -1 * (E_rev - (n_act_anode + n_act_cathode) - (n_ohmic_cathode + n_ohmic_anode))  # V
+    cell_V = -1 * (E_rev - (n_act_anode + n_act_cathode) - (n_ohmic_middle+n_ohmic_cathode_membrane+n_ohmic_anode_membrane))  # V
 
     # Energy Requirements
     t_1g_NaOH = constants.ne_ABG*constants.F/(Compound('NaOH').molar_mass()*J*A_CATHODE_ABG)  # s/g NaOH, time required for 1g NaOH.
@@ -133,8 +144,10 @@ def ew_energy_balance(conc_Fe_dissolution,conc_SO4_dissolution,conc_Na_dissoluti
     Erev=Eo+dS/(EW_parameters['n']*F)*(T-T_ref)-(R*T)/(EW_parameters['n']*F)*math.log(a_term)
 
     #---Cathode half cell overpotential calculations---
-    # neglected activation overpotential for Fe reduction due to lack of literature values and because the reaction is likely mass transport limited
-    n_act_cathode = 0
+    # cathode activation overpotential
+    b_c = EW_parameters['b cathode (V/dec)']
+    jo_c = EW_parameters['Jo cathode (A/m^2)']
+    n_act_cathode = b_c * math.log10(J / jo_c)
 
     #Ohmic overpotential
     #diffusion coefficients

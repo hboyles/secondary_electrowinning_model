@@ -25,6 +25,11 @@ def eaf_mass_balance(eaf_inputs,slag_composition,ratio_Fe2_Fe3,recovered_inputs)
     #Silicon calculations
     r['mass SiO2 scrap'] = r['mass scrap']*r['SiO2 fraction scrap']
     r['mass SiO2 total'] = r['mass SiO2 scrap'] #kg/t charge
+    r['mass Si scrap'] = r['mass scrap']*r['Si fraction scrap']
+    r['moles Si scrap'] = r['mass Si scrap'] / Compound('Si').molar_mass()
+    r['moles SiO2 scrap'] = r['moles Si scrap']
+    r['total mass SiO2 scrap'] = r['moles SiO2 scrap'] * Compound('SiO2').molar_mass()
+    r['mass SiO2 total'] += r['total mass SiO2 scrap']
 
     if r['mass pig iron']!=0:
         r['mass Si pig']=r['mass pig iron']*r['Si fraction pig iron']
@@ -38,7 +43,7 @@ def eaf_mass_balance(eaf_inputs,slag_composition,ratio_Fe2_Fe3,recovered_inputs)
     r['mass slag'] = r['mass SiO2 total']/slag_composition['SiO2']  #kg/t charge
     r['CaO mass input'] = r['mass slag']*slag_composition['CaO'] #kg/t charge
     r['mass MgO slag'] = r['mass slag']*slag_composition['MgO'] #kg/t charge
-    r['mass FeO slag'] = r['mass slag']*slag_composition['FeOx']/(1+ratio_Fe2_Fe3) #kg/t charge
+    r['mass FeO slag'] = r['mass slag']*slag_composition['FeOx']*ratio_Fe2_Fe3/(1+ratio_Fe2_Fe3)#kg/t charge
     r['moles FeO slag'] = r['mass FeO slag']/Compound('FeO').molar_mass()
     r['mass Fe slag'] = r['moles FeO slag']*Compound('Fe').molar_mass()
     r['moles O2 to produce FeO'] = r['moles FeO slag']*0.5
@@ -75,7 +80,12 @@ def eaf_mass_balance(eaf_inputs,slag_composition,ratio_Fe2_Fe3,recovered_inputs)
 
     # Silicon calculations per tonne LS
     r_1t_LS['mass SiO2 scrap'] = r_1t_LS['mass scrap'] * r['SiO2 fraction scrap']
-    r_1t_LS['mass SiO2 total'] =  r_1t_LS['mass SiO2 scrap']
+    r_1t_LS['mass SiO2 total'] = r_1t_LS['mass SiO2 scrap']
+    r_1t_LS['mass Si scrap'] = r_1t_LS['mass scrap']*r['Si fraction scrap']
+    r_1t_LS['moles Si scrap'] = r_1t_LS['mass Si scrap'] / Compound('Si').molar_mass()
+    r_1t_LS['moles SiO2 scrap'] = r_1t_LS['moles Si scrap']
+    r_1t_LS['total mass SiO2 scrap'] = r_1t_LS['moles SiO2 scrap'] * Compound('SiO2').molar_mass()
+    r_1t_LS['mass SiO2 total'] += r_1t_LS['total mass SiO2 scrap']
 
     if r['mass pig iron'] != 0:
         r_1t_LS['mass Si pig'] = r_1t_LS['mass pig iron']* r['Si fraction pig iron']
@@ -140,9 +150,15 @@ def eaf_mass_balance(eaf_inputs,slag_composition,ratio_Fe2_Fe3,recovered_inputs)
     #Total
     r_1t_LS['total mass CO formed'] = r_1t_LS['mass CO injected C']+r_1t_LS['mass CO charge']
     r_1t_LS['total moles O2 input'] = (r_1t_LS['moles O2 injected C']+r_1t_LS['moles O2 charge']+r_1t_LS['moles O2 NG']
-                                       +r_1t_LS['moles O2 FeO']+r_1t_LS['moles O2 SiO2'])
+                                       +r_1t_LS['moles O2 FeO']+r_1t_LS['moles O2 SiO2']) #kmol/tonne
     #volume of O2 required using ideal gas law
-    r_1t_LS['Nm3 O2'] = r_1t_LS['total moles O2 input']*8.314*273.15/101325*1000
+    required_vol_oxygen = r_1t_LS['total moles O2 input']*8.314*273.15/101325*1000
+    if required_vol_oxygen > r['oxygen injection']:
+        r_1t_LS['Nm3 O2'] = required_vol_oxygen
+    else:
+        r_1t_LS['Nm3 O2'] = r['oxygen injection']
+
+    r_1t_LS['kg O2'] = r_1t_LS['total moles O2 input']*Compound('O2').molar_mass()
 
     #flux addition
     r_1t_LS['MgO SCI'] = recovered_inputs['MgO'] #kg/tonne LS
@@ -168,17 +184,7 @@ def eaf_mass_balance(eaf_inputs,slag_composition,ratio_Fe2_Fe3,recovered_inputs)
     return r,r_1t_LS, slag_comp
 
 def SCI_plant_capacity(eaf_inputs,eaf_results,SCI_rate,mass_mgo,mass_cao):
-    """
-       This function calculated the annual SCI production for a co-located SCI and EAF plant.
-       Parameters:
-           SCI_rate (float): Metric ton of SCI production per metric ton of EAF slag.
-           eaf_inputs (dict): EAF plant parameters including the eaf capacity in tonnes.
-           eaf_results (dict): EAF plant mass balance results including the mass of slag produced per tonne liquid steel.
-       Returns:
-           sci_capacity (float): The annual capacity of a co-located SCI plant
-           mass_sci (float): The amount of SCI produced per tonne of EAF charge
-       """
-    annual_slag = eaf_results['mass slag']*0.001*eaf_inputs['capacity'] #tonnes slag/year
+    annual_slag = eaf_results['mass slag']*0.001*eaf_inputs['capacity'] #t slag/year
     sci_capacity = annual_slag*SCI_rate #tonnes SCI/year
     recovered_inputs = {#kg SCI/ tonne charge
         'SCI':eaf_inputs['mass slag']*SCI_rate,

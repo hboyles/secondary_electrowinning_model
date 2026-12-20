@@ -37,9 +37,9 @@ def eaf_scope_1(r):
        'coal':r['mass CO injected C']/Compound('CO').molar_mass()*Compound('CO2').molar_mass()/1000}
     return e
 
-def eaf_scope_2(r,emissions_factor,sci_energy,r_1tls):
-    e = {'eaf':r['total energy consumption']*emissions_factor,
-         'sci':r_1tls["mass SCI"]/1000*sci_energy*emissions_factor} #kg CO2e/tonne LS
+def eaf_scope_2(r,emissions_factor,sci_energy,r_1tls,sci_emissions_factor):
+    e = {'eaf':r['total energy consumption']*emissions_factor/1000,
+         'sci':r_1tls["mass SCI"]/1000*sci_energy*sci_emissions_factor} #kg CO2e/tonne LS
     return e
 
 def eaf_scope_3(r,r_1tls,scope_3_sci):

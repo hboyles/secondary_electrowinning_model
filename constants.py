@@ -87,10 +87,12 @@ g = 9.81 #acceleration due to gravity, m/s
 T_ref = 298.15 #K, reference temperature
 
 # -----------------------------
-# Plant design and costs
+# Inflation Indices
 # -----------------------------
 
-CEPCI = {'2023':797.9,
+#source: https://www.chemengonline.com/pci-home/
+CEPCI = {'2025':809.3,
+         '2023':797.9,
          '2022':816,
          '2021':708.8,
          '2019':607.5,
@@ -101,6 +103,17 @@ CEPCI = {'2023':797.9,
          '2012':584.6,
          'Jan 2007':509.7,
          '1995':381.1}
+#source: https://fred.stlouisfed.org/series/PCU331110331110
+PPI = {'2025':260.404,
+       '2022':339.709,
+       '2021': 304.377,
+       '2018':191.425,
+       '2013': 176.825
+       }
+
+# -----------------------------
+# Plant design and costs
+# -----------------------------
 
 LIFETIME = 60 #years
 
@@ -188,7 +201,7 @@ RECTIFIER = {'alpha3':750000,'x3':0.15,'x4':0.5}
 #Source: Stinn & Allannore (2020)
 
 EAF = {#$/tonne capacity (Vogtl et al. 2018)
-       'capex':184*CEPCI['2023']/CEPCI['2018']*eu_usd_2018,
+       'capex':184*CEPCI['2025']/CEPCI['2018']*eu_usd_2018,
        #(Zang et al. 2023)
        'maintenance rate':0.045}
 
@@ -284,11 +297,11 @@ T_EW = 333.15  # K
 # -----------------------------
 
 EMISSIONS_FACTORS = {'Nafion':138/0.144,
-                     #tonne CO2/tonne (CarbonCloud, accessed May 2026)
-                     'NaOH':1.12,
+                     #https://doi.org/10.1039/d2va00281g
+                     'NaOH':0.83,
                      'Glass': 0.402,
-                     #tonne CO2/tonne (International Sustainability and Carbon Certification, 2023)
-                     'Deionised water':0.01,
+                     #tonne CO2/tonne. Source: DOI 10.1149/MA2024-01351998mtgabs
+                     'Deionised water':0.000488,
                      'stainless steel':3.7,
                      'FRP':3.09,
                      'PP':2.124,
@@ -302,39 +315,14 @@ EMISSIONS_FACTORS = {'Nafion':138/0.144,
                      'burnt doloma':1.1,
                      #tonne CO2/tonne (https://web.archive.org/web/20250409015810/https:/worldsteel.org/wp-content/uploads/CO2_User_Guide_V11.pdf)
                      'burnt lime':0.95}
-#Sources: Nafion (Nori et al., 2023), NaOH (CarbonCloud, accessed May 2026), Glass (U.S. EPA, 2019)
-#Deionised water (International Sustainability and Carbon Certification, 2023)
 #Stainless steel (Worldstainless, 2025)
 #FRP (Uddin et al., 2026), PP(An et al., 2022).
 
-#EPA eGRID Subregion Total Output Emission Rates (lb CO2e/MWh) https://www.epa.gov/egrid/summary-data
-eGRID = {'SRTV':903.306,
-         'SRVC':596.326,
-         'SRMV':741.741,
-         'SRSO':846.007,
-         'AKGD':905.109,
-         'AKMS':522.400,
-         'AZNM':706.189,
-         'CAMX':429.983,
-         'ERCT':736.629,
-         'FRCC':784.785,
-         'HIMS':1133.294,
-         'HIOA':1498.947,
-         'MROE':1404.963,
-         'MROW':926.552,
-         'NEWE':543.178,
-         'NWPP':635.267,
-         'NYCW':865.744,
-         'NYLI':1189.333,
-         'NYUP':242.776,
-         'PRMS':1548.530,
-         'RFCE':599.170,
-         'RFCM':975.978,
-         'RFCW':916.054,
-         'RMPA':1042.539,
-         'SPNO':867.740,
-         'SPSO':875.567,
-         'SRMW':1248.582}
+#EIA Industrial electricity costs by state, July 2026: https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=epmt_5_6_a
+industrial_electricity_price = {'Alabama':84.2,'South Carolina':78.4,'Arkansas':78.4, 'New York':108.4,
+                                'Florida':91.7,'Kentucky':75.1,'Illinois':118.7,'Ohio':109.5,'Tennessee':71.3,
+                                'Washington':75.1,'Missouri':98.7,'North Carolina':83.7,'Indiana':91.6,'Nebraska':100,
+                                'Texas':70.7,'Utah':91}
 
 # -----------------------------
 # Material properties

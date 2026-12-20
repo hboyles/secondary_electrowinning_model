@@ -26,9 +26,7 @@ def dcf(equipment_costs,energy_required,mass_Fe,base_refill,DI_water,
     electricity_cost = [energy*capacity*operational_costs['Electricity'] for year in years]
     other_variable_cost = [slag_cost+base_cost+DI_water_cost for year in years]
     cell_maintenance = (equipment_costs['ABG cell']+equipment_costs['EW cell'])*r_cell_maintenance*capacity
-    tank_maintenance = (capital_cost-(equipment_costs['ABG cell']+equipment_costs['EW cell'])*capacity)*r_tank_maintenance
-    maintenance = [(cell_maintenance if year % cell_lifetime == 0 and year!=lifetime else 0) +
-                   tank_maintenance for year in years]
+    maintenance = capital_cost*r_tank_maintenance
     df = pd.DataFrame({#$/year
         "Year": years,
         "Capital Costs, $": discounted_capital_cost,
@@ -75,5 +73,4 @@ def eaf_dcf(r,r_1tls,inputs,sci_costs,sci_capacity):
           'EAF labor':inputs['Hourly mean wage']*r['labor requirement']*(1+LABOR['supervisor labor portion of total cost']),
           'SCI labor':sci_costs['Labor Costs']*r_1tls['mass SCI']/1000}
     LCOS = capex+sum(opex.values())
-
     return capex,opex,LCOS

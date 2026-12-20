@@ -3,8 +3,9 @@ main.py
 
 This module
 """
+import copy
 import mass_balance
-from inputs import EXCESS_ACID, PERCENT_LEACHING, ACID, salt, BASE, material_prices, operational_costs
+from inputs import EXCESS_ACID, PERCENT_LEACHING, ACID, salt, BASE
 from inputs import abg_inputs, ew_inputs, labor_requirement, eaf_inputs, Fe2_Fe3_RATIO, slag_composition
 from inputs import tank_maintenance,cell_maintenance,cell_lifetime
 import energy_balance
@@ -15,23 +16,16 @@ from plant_parameters import leaching_tank
 import LCA
 import DCF
 import pandas as pd
-from chemlib import Element, Reaction, Compound
+import numpy as np
+from chemlib import Compound
 from EAF_mass_energy_balance import eaf_mass_balance, eaf_energy_balance, SCI_plant_capacity
-from constants import eGRID
+from constants import EMISSIONS_FACTORS
 
 def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricity_ef,
-              operational_costs,r,eaf_inputs,eaf_results,ew_cell_inputs,abg_cell_inputs,capacity=0,co_products=True):
+              operational_costs,r,eaf_inputs,eaf_results,ew_cell_inputs,abg_cell_inputs,co_products,
+              capacity=0,abg_loss=0.025,FeII_FeIII_ratio=3.9):
     """
     This function runs the DCF and LCA analysis for the SCI production process based on mass and energy balances.
-    Parameters:
-        slag_metal_comp(dict): The slag composition by weigth percent.
-        acid_concentration(float): The acid concentration produced by the ABG cell.
-        base_concentration(float): The base concentration produced by the ABG cell.
-    Returns:
-        discounted_cash_flow(df): A dataframe containing the discounted cash flow for the SCI process.
-        results_summary(df): A dataframe summarizing the costs and emissions for the SCI process.
-        capital_costs(dict): The capital costs for the SCI process by component.
-        energy_required(dict): The energy required for the SCI process by component.
     """
     # -----------------------------
     # Mass Balance
@@ -39,7 +33,7 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
     mole_balance = []
 
     #normalizing the composition of oxides in the slag
-    slag_comp_normalized = mass_balance.normalize_slag_composition(slag_metal_comp)
+    slag_comp_normalized = mass_balance.normalize_slag_composition(slag_metal_comp,FeII_FeIII_ratio)
 
     #reaction to remove phosphorous from the slag
     mass_H3PO4, mass_Al2O3, mass_H2O_added_p, mass_H2O_formed_p, mass_AlPO4 = mass_balance.phosphorus_reactions(slag_comp_normalized)
@@ -153,7 +147,7 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
     final_composition = mass_balance.final_composition(fourth_leachate_composition, water_produced_Mn, water_added_Mn,mass_ABG_Mn,mass_abg_salt_H2SO4,mass_abg_dissolution)
 
     #Ion exchange process
-    abg_remaining = mass_balance.ion_exchange(final_composition)
+    abg_remaining = mass_balance.ion_exchange(final_composition,abg_loss)
 
     #Results of mole balance
     mole_balance_df = pd.DataFrame(mole_balance)
@@ -174,7 +168,7 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
     # -----------------------------
     if capacity==0:
         #recovered inputs in tonne input/tonne LS
-        capacity,recovered_inputs = SCI_plant_capacity(eaf_inputs,eaf_results,mass_fe,mass_MgO,mass_CaO) #mass_sci in kg SCI/ tonne EAF charge
+        capacity,recovered_inputs = SCI_plant_capacity(eaf_inputs,eaf_results,mass_fe,mass_MgO,mass_CaO) #mass sci in kg SCI/ tonne EAF charge
     else:
         #recovered inputs in tonne input/tonne slag
         recovered_inputs = {'Iron':mass_fe,'Magnesium oxide':mass_MgO,'Calcium oxide':mass_CaO}
@@ -243,13 +237,14 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
     rectifier_cost = plant_parameters.rectifier(ABG_parameters, EW_parameters,capacity)
 
     #overall cost and material requirements
+    labor_requirement_local = copy.deepcopy(labor_requirement)
     if co_products != True:
-        labor_requirement['Furnace']['positions']=0
-        labor_requirement['CaSO4 dissolution']['positions'] = 0
-        labor_requirement['Thickening']['positions'] = 0
-        labor_requirement['Drying']['positions'] = 0
+        labor_requirement_local['Furnace']['positions']=0
+        labor_requirement_local['CaSO4 dissolution']['positions'] = 0
+        labor_requirement_local['Thickening']['positions'] = 0
+        labor_requirement_local['Drying']['positions'] = 0
 
-    labor_cost = plant_parameters.labor(labor_requirement,operational_costs)
+    labor_cost = plant_parameters.labor(labor_requirement_local,operational_costs)
 
     capital_costs = {#$/tonne installed capacity
                      'Leaching':leaching_tank_cost,
@@ -289,7 +284,7 @@ def sci_model(slag_metal_comp, acid_concentration, base_concentration,electricit
             scope_3_emissions, scope_2_emissions,recovered_inputs,capacity,results_summary_dict)
 
 #EAF model
-def eaf_model(inputs,electricity_ef,input_costs,slag_composition,ratio_Fe2_Fe3,recovered_inputs,sci_cost,sci_capacity,scope_3_sci,sci_energy):
+def eaf_model(inputs,electricity_ef,input_costs,slag_composition,ratio_Fe2_Fe3,recovered_inputs,sci_cost,sci_capacity,scope_3_sci,sci_energy,sci_emissions_factor):
     """
     This function runs the TEA and DCF analysis for EAF steel production with
     :return:
@@ -302,7 +297,7 @@ def eaf_model(inputs,electricity_ef,input_costs,slag_composition,ratio_Fe2_Fe3,r
 
     #Computing CO2 emissions
     scope_1 = LCA.eaf_scope_1(r_1t_LS)
-    scope_2 = LCA.eaf_scope_2(r,electricity_ef,sci_energy,r_1t_LS)
+    scope_2 = LCA.eaf_scope_2(r,electricity_ef,sci_energy,r_1t_LS,sci_emissions_factor)
     scope_3 = LCA.eaf_scope_3(r,r_1t_LS,scope_3_sci)
     total_emissions = sum(scope_1.values())+sum(scope_2.values())+sum(scope_3.values())
 
@@ -310,42 +305,55 @@ def eaf_model(inputs,electricity_ef,input_costs,slag_composition,ratio_Fe2_Fe3,r
     capex,opex,LCOS = DCF.eaf_dcf(r,r_1t_LS,input_costs,sci_cost,sci_capacity)
     return total_emissions, LCOS, r, r_1t_LS
 
-def run_model(eaf_inputs, electricity_ef, operational_costs, slag_comp, ratio_Fe2_Fe3,ACID_CONC,BASE_CONC,discount_rate,ew_cell_inputs,abg_cell_inputs):
+def run_model(eaf_inputs, eaf_electricity_ef,sci_electricity_ef, eaf_operational_costs, sci_operational_costs,slag_comp,
+              ratio_Fe2_Fe3,ACID_CONC,BASE_CONC,discount_rate,ew_cell_inputs,abg_cell_inputs,co_products):
     #---Run baseline EAF model---
     #Set baseline inputs from SCI equal to zero
     recovered_inputs_b = {'SCI':0,'MgO':0,'CaO':0}
     sci_costs = {'Electricity Costs':0,'Other Variable Costs':0,'Maintenance Costs':0,'Capital Costs':0,
                   'Labor Costs':0,'Levelized Cost of Iron':0}
     sci_capacity_b = 0
-    total_emissions_b, LCOS_b, eaf_inputs_b, eaf_results_b = eaf_model(eaf_inputs, electricity_ef, operational_costs,
+    total_emissions_b, LCOS_b, eaf_inputs_b, eaf_results_b = eaf_model(eaf_inputs, eaf_electricity_ef, eaf_operational_costs,
                                                                        slag_comp, ratio_Fe2_Fe3,recovered_inputs_b,sci_costs,
-                                                                       sci_capacity_b,scope_3_sci=0,sci_energy=0)
-
+                                                                       sci_capacity_b,scope_3_sci=0,sci_energy=0,sci_emissions_factor=0)
     #Run SCI model
     dcf_df, summary_df, capex, energy, scope_3_emissions, scope_2_emissions,recovered_inputs,sci_capacity,summary_dict = sci_model(slag_comp,
-            ACID_CONC, BASE_CONC,0,operational_costs,discount_rate, eaf_inputs_b,eaf_results_b,ew_cell_inputs,abg_cell_inputs)
+            ACID_CONC, BASE_CONC,sci_electricity_ef,sci_operational_costs,discount_rate, eaf_inputs_b,eaf_results_b,
+            ew_cell_inputs,abg_cell_inputs,co_products)
     sci_energy = sum(energy.values())
     sci_scope_3 = sum(scope_3_emissions.values())
-
     #Re-run EAF model with SCI as an input
-    total_emissions, LCOS, eaf_inputs, eaf_results = eaf_model(eaf_inputs, electricity_ef, operational_costs,
+    total_emissions, LCOS, eaf_inputs, eaf_results = eaf_model(eaf_inputs, eaf_electricity_ef, eaf_operational_costs,
                                                                slag_comp, ratio_Fe2_Fe3,recovered_inputs,summary_dict,
-                                                               sci_capacity,sci_scope_3,sci_energy)
-    return total_emissions_b,LCOS_b,eaf_results_b,total_emissions,LCOS,eaf_results
+                                                               sci_capacity,sci_scope_3,sci_energy,sci_electricity_ef)
+    #Emissions savings per tonne SCI
+    emissions_reduction = EMISSIONS_FACTORS['pig iron']-(scope_2_emissions+sci_scope_3)
+    return (total_emissions_b,LCOS_b,eaf_results_b,total_emissions,LCOS,eaf_results,sci_capacity,emissions_reduction,
+            recovered_inputs,scope_2_emissions,sci_scope_3,summary_dict)
+
+
+def get_cambium_value(df, region, year, col='total_cost_enduse', scenario='MidCase'):
+    """This function retreives values from the cambium dataset and interpolates data for missing years."""
+    sub = df.loc[(df['scenario'] == scenario) & (df['r'] == region), ['t', col]]
+    sub = sub.dropna().sort_values('t')
+    if sub.empty:
+        raise ValueError(f"No data for region {region}, scenario {scenario}")
+    return float(np.interp(year, sub['t'], sub[col]))
 
 #Intializing function to update inputs to EAF mass balance for each plant in EAF roundup dataset
-def run_row(row):
+def run_row(row,scenario='Mid_Case',year=2026,re=False,co_products=True):
     # Copy base inputs
     updated_inputs = eaf_inputs.copy()
     updated_slag_comp = slag_composition.copy()
+    sci_operational_costs = inputs.operational_costs.copy()
     r=0
-
     # --- Replace with row-specific values ---
-    updated_inputs['natural gas input'] = row['NG']
+    updated_inputs["capacity"] = row["Capacity ('000 metric tons/year)"]*1000
+    updated_inputs['natural gas input'] = row['NG (Nm3/ metric ton)']
     #Alternative iron sources. Assuming for now that all Alt_iron is pig iron
-    updated_inputs['pig iron fraction'] = row['Alt_Iron']/100
-    updated_inputs['total energy consumption'] = row['Power']
-    updated_inputs['oxygen injection'] = row['Oxygen']
+    updated_inputs['pig iron fraction'] = row['Alt_Iron %']/100
+    updated_inputs['total energy consumption'] = row['Power (kWh/metric ton)']
+    updated_inputs['oxygen injection'] = row['Oxygen (Nm3/ metric ton)']
 
     #Slag composition
     updated_slag_comp['MgO'] = row['% MgO']
@@ -359,17 +367,61 @@ def run_row(row):
     updated_slag_comp['MnO'] = row['% MnO']
     updated_slag_comp['FeOx'] = row['% FeOx']
 
-    #Electricity emissions factor
-    updated_electricity_ef = eGRID[row['Subregion']]/2205 #converting from lb/MWh to #kgCO2e/kWh
+    #EAF Electricity emissions factor
+    ReEDS_df = pd.read_csv('ReEDS/StdScen24_annual_balancingAreas.csv')
+
+    #Cambium electricity price projections
+    Cambium_df = pd.read_csv('ReEDS/Cambium23_allScenarios_annual_balancingArea.csv')
+    baseline_cost = get_cambium_value(Cambium_df, row['rb'], 2026)
+
+    if scenario == 'Mid_Case_95by2050':
+        cmb_scenario = 'Decarb95by2050'
+    if scenario == 'Mid_Case_100by2035':
+        cmb_scenario = 'Decarb100by2035'
+    else:
+        cmb_scenario = 'MidCase'
+
+    updated_cost = get_cambium_value(Cambium_df, row['rb'], year)
+    cost_adder = updated_cost-baseline_cost
+
+    eaf_electricity_ef = ((ReEDS_df.loc[(ReEDS_df['scenario'] == scenario) & (ReEDS_df['r'] == row['rb'])
+                    & (ReEDS_df['t'] == year), 'co2_p_kg_per_mwh'].values[0]+
+                    ReEDS_df.loc[(ReEDS_df['scenario'] == 'Mid_Case') & (ReEDS_df['r'] == row['rb'])
+                    & (ReEDS_df['t'] == year), 'co2_c_kg_per_mwh'].values[0]))/1000
+
+    #SCI plant electricity emissions factors
+    if re == True:
+        sci_electricity_ef = 0
+        sci_operational_costs['Electricity'] = row['Utility average industrial rate (cents/kWh)']*10+cost_adder
+        # Update electricity costs to reflect green electricity price (Zang et al., 2023)
+    else:
+        sci_electricity_ef = eaf_electricity_ef
+        sci_operational_costs['Electricity'] = row['Utility average industrial rate (cents/kWh)']*10
 
     # --- Run model ---
-    total_emissions_b, LCOS_b, eaf_results_b, total_emissions, LCOS, eaf_results = run_model(updated_inputs,
-                                    updated_electricity_ef, inputs.operational_costs, updated_slag_comp, Fe2_Fe3_RATIO,
-                                    inputs.ACID_CONC,inputs.BASE_CONC,r,ew_inputs,abg_inputs)
+    (total_emissions_b, LCOS_b, eaf_results_b, total_emissions, LCOS, eaf_results,sci_capacity,emissions_reduction,
+     recovered_inputs,scope_2_emissions,sci_scope_3,cost_summary) = run_model(updated_inputs,eaf_electricity_ef,sci_electricity_ef,
+        inputs.operational_costs,sci_operational_costs,updated_slag_comp, Fe2_Fe3_RATIO,inputs.ACID_CONC,inputs.BASE_CONC,
+                                                                 r,ew_inputs,abg_inputs,co_products)
     result = pd.Series({
+        "Electricity adder ($/MWh)":cost_adder,
+        "Emissions factor (mt/MWh)":sci_electricity_ef,
         "Baseline emissions": total_emissions_b*1000,
         "Baseline LCOS": LCOS_b,
         "Slag":eaf_results_b['mass slag'],
         "Emissions with SCI":total_emissions*1000,
-        "LCOS with SCI":LCOS})
+        "SCI scope 2":scope_2_emissions,
+        "SCI scope 3":sci_scope_3,
+        "SCI electricity costs":cost_summary['Electricity Costs'],
+        "SCI variable costs":cost_summary['Other Variable Costs'],
+        "SCI maintenance costs":cost_summary['Maintenance Costs'],
+        "SCI capital costs":cost_summary['Capital Costs'],
+        "SCI labor costs":cost_summary['Labor Costs'],
+        "SCI production costs":cost_summary['Levelized Cost of Iron'],
+        "LCOS with SCI":LCOS,
+        "SCI capacity":sci_capacity,
+        'MgO capacity':recovered_inputs['MgO']*updated_inputs['capacity']/1000,
+        'CaO capacity':recovered_inputs['CaO']*updated_inputs['capacity']/1000,
+        "Emissions reduction":emissions_reduction,
+        "Total emissions reduction":emissions_reduction*sci_capacity})
     return result
